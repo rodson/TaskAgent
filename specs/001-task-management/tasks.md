@@ -251,8 +251,8 @@ description: "任务管理核心（增删改查、分类、截止提醒、子任
 - [x] T104 [P] 新建 `src/features/tasks/performance.integration.test.ts`：插入 1000 条任务（混合标签、项目、子任务），断言 `listTasks` 在组合筛选 + 关键词搜索下耗时 < 1 秒（SC-003 的服务端部分）
 - [x] T105 [P] 更新 `README.md`：功能概览、`APP_TIMEZONE` 环境变量、三个新迁移、测试命令（单元 / 集成 / E2E）
 - [x] T106 审查 `src/features/tasks/actions.ts`、`src/features/tags/actions.ts`、`src/features/projects/actions.ts`：每个 action 都有 `// TODO(auth)` 注释、先 Zod 校验全部输入、不返回原始数据库记录、写入后 `revalidatePath("/", "layout")` 与 `after(purgeExpiredTrash)`（宪章 II，contracts/server-actions.md）
-- [ ] T107 运行 `pnpm format && pnpm check && pnpm build && pnpm test:e2e`，全部通过；`pnpm build` 不得出现 blocking-route / blocking-prerender-runtime 错误
-- [ ] T108 按 `specs/001-task-management/quickstart.md` 在 360×740 视口完成全部手动走查（含无 JS、断网、深色模式、键盘、刘海与 Home 条），记录结果
+- [x] T107 运行 `pnpm format && pnpm check && pnpm build && pnpm test:e2e`，全部通过；`pnpm build` 不得出现 blocking-route / blocking-prerender-runtime 错误
+- [x] T108 按 `specs/001-task-management/quickstart.md` 在 360×740 视口完成全部手动走查（含无 JS、断网、深色模式、键盘、刘海与 Home 条），记录结果
 
 ---
 
