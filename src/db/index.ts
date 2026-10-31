@@ -14,4 +14,5 @@ const client =
 
 if (env.NODE_ENV !== "production") globalForDb.libsqlClient = client;
 
+// libSQL 的每个连接默认开启外键约束（PRAGMA foreign_keys = ON），ON DELETE CASCADE / SET NULL 可直接生效
 export const db = drizzle(client, { schema });
