@@ -19,7 +19,9 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
     "@libsql/client": "^0.18.0",
+    "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.3",
     "react": "19.3.0",
@@ -38,6 +40,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4",
