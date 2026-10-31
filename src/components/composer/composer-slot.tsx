@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { connection } from "next/server";
 
+import { listProjects } from "@/features/projects/queries";
+import { listTags } from "@/features/tags/queries";
 import { Composer } from "./composer";
 
 /**
@@ -10,5 +12,12 @@ import { Composer } from "./composer";
  */
 export async function ComposerSlot() {
   await connection();
-  return <Composer initialRequestId={randomUUID()} />;
+  const [tags, { active }] = await Promise.all([listTags(), listProjects()]);
+  return (
+    <Composer
+      initialRequestId={randomUUID()}
+      tags={tags.map(({ id, name }) => ({ id, name }))}
+      projects={active}
+    />
+  );
 }

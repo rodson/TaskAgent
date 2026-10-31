@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { endOfLocalDay, formatDue, isValidTimeZone } from "./time";
+import {
+  endOfLocalDay,
+  formatDue,
+  formatDueAbsolute,
+  isValidTimeZone,
+  parseLocalDateTime,
+  toLocalInputValue,
+} from "./time";
 
 const SH = "Asia/Shanghai";
 const NY = "America/New_York";
@@ -65,6 +72,37 @@ describe("endOfLocalDay", () => {
     // 2026-03-08 是夏令时开始日，当天结束时为 EDT（UTC-4）
     expect(endOfLocalDay(new Date("2026-03-08T12:00:00Z"), NY).toISOString()).toBe(
       "2026-03-09T03:59:59.999Z",
+    );
+  });
+});
+
+describe("local date-time inputs", () => {
+  it("parses datetime-local values in the given time zone", () => {
+    expect(parseLocalDateTime("2026-11-05T14:00", SH)?.toISOString()).toBe(
+      "2026-11-05T06:00:00.000Z",
+    );
+    expect(parseLocalDateTime("2026-03-08T15:00", NY)?.toISOString()).toBe(
+      "2026-03-08T19:00:00.000Z",
+    );
+  });
+
+  it("rejects malformed or non-existent values", () => {
+    expect(parseLocalDateTime("2026-02-30T10:00", SH)).toBeNull();
+    expect(parseLocalDateTime("tomorrow", SH)).toBeNull();
+  });
+
+  it("formats a moment back into a datetime-local value", () => {
+    expect(toLocalInputValue(new Date("2026-11-05T06:00:00Z"), SH)).toBe("2026-11-05T14:00");
+  });
+});
+
+describe("formatDueAbsolute", () => {
+  it("formats month, day, weekday and time", () => {
+    expect(formatDueAbsolute(new Date("2026-11-02T07:00:00Z"), true, now, SH)).toBe(
+      "11月2日 周一 15:00",
+    );
+    expect(formatDueAbsolute(new Date("2027-01-04T01:00:00Z"), false, now, SH)).toBe(
+      "2027年1月4日 周一",
     );
   });
 });

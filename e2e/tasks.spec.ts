@@ -32,7 +32,7 @@ test("rejects a blank title", async ({ page }) => {
   const input = composerInput(page);
   await input.fill("   ");
   await page.getByRole("button", { name: "添加任务" }).click();
-  await expect(page.locator("#composer-title-error")).toHaveText("请输入任务标题");
+  await expect(page.getByRole("alert").filter({ hasText: "请输入任务标题" })).toBeVisible();
   await expect(input).toHaveValue("   ");
 });
 

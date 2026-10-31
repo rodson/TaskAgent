@@ -81,7 +81,7 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 
 **Decision**：自写纯函数 `parseDueText(text, now, timeZone)`，放在 `src/features/tasks/due-parser.ts`（不引入 `server-only`，前后端共用）。返回 `{ ok: true, dueAt, hasTime } | { ok: false, examples }`。支持的语法（中文、可组合）：
 
-- 日期部分：`今天`、`明天`、`后天`、`大后天`、`N天后`、`N周后`、`下周X`、`周X/星期X`（本周还没过就取本周，否则取下周）、`M月D日/号`、`M/D`；`N` 可以是阿拉伯数字或中文数字一至三十一。
+- 日期部分：`今天`、`明天`、`后天`、`大后天`、`N天后`、`N周后`、`下周X`、`周X/星期X`（本周还没过就取本周，否则取下周）、`M月D日/号`、`M/D`（今年已过的日期取明年）、`YYYY年M月D日`（按原样取用；详情页把只有日期的截止时间预填成这种写法，未水合时原样提交可解析回同一日期）；`N` 可以是阿拉伯数字或中文数字一至三十一。
 - 时间部分：`N小时后`、`N分钟后`、`[上午|早上|中午|下午|晚上]H点[半|M分]`、`H:MM`；`下午/晚上` 的 1–11 点加 12 小时。
 - 只有日期没有时间 → `hasTime = false`；只有时间没有日期 → 今天（如果该时刻已过，则取明天）。
 - 解析不出来 → `{ ok: false }`，界面提示可用的写法示例（US3 场景 7）。
@@ -210,6 +210,7 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 
 - **Vitest 单元测试**（`src/**/*.test.ts`）：`due-parser`（表驱动，覆盖 FR-019 的所有写法和无法识别的输入）、`recurrence`（每天、每周多选、每月 31 号、跨年、夏令时时区）、`status`（显示状态派生、进度百分比）、各 `validation.ts` 中的 schema、搜索关键词转义。
 - **Vitest 集成测试**（`*.integration.test.ts`）：使用临时 libSQL 文件数据库并执行全部迁移。对 `next/cache`、`next/headers` 用 `vi.mock`，对 `server-only` 在 vitest 配置里设置空别名。覆盖事务密集的操作：完成或撤销重复任务、恢复重复任务、删除标签或项目时解除关联、回收站过期过滤、部分唯一索引。
+- **E2E 运行约束（实测）**：开发服务器按需编译，多个 worker 同时首次访问未编译的路由会触发整页重新加载，因此 `e2e/global-setup.ts` 先逐个打开各路由预热；E2E 时通过 `E2E=1` 隐藏开发指示器（手机视口下它会挡住底部输入框的按钮）；提醒是全局的，依赖“提醒未被其他页面显示过”的用例放在单独的 Playwright 项目 `isolated` 中，在其他项目完成后运行。
 - **Playwright E2E**（`e2e/*.spec.ts`）：每个用户故事至少一个主流程，跑桌面、Android、iOS 三个视口（宪章 III），另加“页面脚本未加载”的创建、完成和删除测试：用 `page.route` 拦截应用的脚本包，使页面始终不水合。不使用 `javaScriptEnabled: false`，因为开启 Cache Components 后 `<Suspense>` 内的动态内容要靠 React 的内联脚本插入页面，完全禁用 JS 时只能看到占位；而宪章 IV 针对的是“脚本尚未加载完”的水合延迟，此时内联脚本照常执行。提醒相关测试使用 `page.clock` 控制时间。
 - 修改现有的 `e2e/tasks.spec.ts`，适配新界面（宪章 III 不允许删除测试：沿用原有用例的语义，只更新选择器）。
 

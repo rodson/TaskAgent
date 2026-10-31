@@ -3,7 +3,11 @@ import { Suspense } from "react";
 
 import { TopBar } from "@/components/shell/top-bar";
 import { TaskDetailForm } from "@/components/tasks/task-detail-form";
+import { listProjects } from "@/features/projects/queries";
+import { listTags } from "@/features/tags/queries";
 import { getTaskDetail } from "@/features/tasks/queries";
+import { formatDueAbsolute, toDueDateText, toLocalInputValue } from "@/features/tasks/time";
+import { resolveTimeZone } from "@/features/tasks/timezone";
 import { taskIdSchema } from "@/features/tasks/validation";
 
 async function TaskDetailContent({ params }: Pick<PageProps<"/tasks/[id]">, "params">) {
@@ -13,11 +17,34 @@ async function TaskDetailContent({ params }: Pick<PageProps<"/tasks/[id]">, "par
   const task = taskId.success ? await getTaskDetail(taskId.data) : null;
   if (!task) notFound();
 
+  const [tags, { active, archived }] = await Promise.all([listTags(), listProjects()]);
+  // 项目选择不列出归档项目，但保留任务当前所属的归档项目（FR-011）
+  const current = archived.find((p) => p.id === task.projectId);
+  const timeZone = await resolveTimeZone();
+  const now = new Date();
+  const { dueAt, dueHasTime, remindOffsetMin } = task;
+  const options = {
+    tags: tags.map(({ id, name }) => ({ id, name })),
+    projects: current ? [...active, { ...current, name: `${current.name}（已归档）` }] : active,
+    schedule: dueAt
+      ? {
+          dueLabel: formatDueAbsolute(dueAt, dueHasTime, now, timeZone),
+          // 有具体时刻的预填到日期时间选择器；只有日期的预填为带年份的文本（解析器原样取用）
+          dueText: dueHasTime ? undefined : toDueDateText(dueAt, timeZone),
+          dueLocal: dueHasTime ? toLocalInputValue(dueAt, timeZone) : undefined,
+          remindLocal:
+            remindOffsetMin !== null
+              ? toLocalInputValue(new Date(dueAt.getTime() - remindOffsetMin * 60_000), timeZone)
+              : undefined,
+        }
+      : {},
+  };
+
   return (
     <>
       <TopBar title={task.title} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-2 pb-10">
-        <TaskDetailForm task={task} />
+        <TaskDetailForm task={task} options={options} />
       </main>
     </>
   );
