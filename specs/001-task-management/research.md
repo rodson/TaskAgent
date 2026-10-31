@@ -10,31 +10,31 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 
 **Decision**：采用 ChatGPT 网页版的布局与视觉语言，映射到任务管理场景：
 
-| ChatGPT 元素 | TaskAgent 对应 |
-|--------------|----------------|
-| 左侧会话侧栏（桌面常驻 260px，移动端抽屉） | 侧栏：全部任务 / 已延期 / 回收站；“项目”分组；“标签”分组；底部“管理标签与项目” |
-| 侧栏顶部“新聊天”“搜索聊天” | “新建任务”（聚焦底部输入框）、“搜索任务”（聚焦搜索框） |
-| 会话条目右侧 “⋯” 菜单（重命名/删除/归档） | 项目、标签条目的 “⋯” 菜单（重命名/归档/删除） |
-| 居中的内容列（max-width ≈ 48rem） | 任务列表与任务详情居中显示，`max-w-3xl` |
+| ChatGPT 元素                               | TaskAgent 对应                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| 左侧会话侧栏（桌面常驻 260px，移动端抽屉） | 侧栏：全部任务 / 已延期 / 回收站；“项目”分组；“标签”分组；底部“管理标签与项目”                    |
+| 侧栏顶部“新聊天”“搜索聊天”                 | “新建任务”（聚焦底部输入框）、“搜索任务”（聚焦搜索框）                                            |
+| 会话条目右侧 “⋯” 菜单（重命名/删除/归档）  | 项目、标签条目的 “⋯” 菜单（重命名/归档/删除）                                                     |
+| 居中的内容列（max-width ≈ 48rem）          | 任务列表与任务详情居中显示，`max-w-3xl`                                                           |
 | 底部圆角输入框 + 圆形“发送”按钮 + 工具按钮 | 底部 Composer：多行标题输入、工具条（截止 / 重复 / 提醒 / 优先级 / 标签 / 项目），圆形“↑”提交按钮 |
-| 顶部细栏（模型切换、分享） | 顶部栏：侧栏开关、当前视图标题、筛选 / 排序按钮 |
-| 中性灰阶配色，几乎无彩色，主按钮黑/白 | 同左；彩色只用于“危险/已延期”等语义状态，且始终配文字或图标 |
-| 顶部居中 toast | 删除撤销、提醒、离线提示均使用顶部居中 toast |
+| 顶部细栏（模型切换、分享）                 | 顶部栏：侧栏开关、当前视图标题、筛选 / 排序按钮                                                   |
+| 中性灰阶配色，几乎无彩色，主按钮黑/白      | 同左；彩色只用于“危险/已延期”等语义状态，且始终配文字或图标                                       |
+| 顶部居中 toast                             | 删除撤销、提醒、离线提示均使用顶部居中 toast                                                      |
 
 设计变量（替换 `src/app/globals.css` 中现有变量，保持语义化命名，同时支持浅色/深色）：
 
-| 变量 | 浅色 | 深色 | 用途 |
-|------|------|------|------|
-| `--background` | `#ffffff` | `#212121` | 主内容区 |
-| `--foreground` | `#0d0d0d` | `#ececec` | 正文 |
-| `--sidebar` | `#f9f9f9` | `#171717` | 侧栏背景 |
-| `--surface` | `#ffffff` | `#303030` | Composer、卡片、弹出层 |
-| `--surface-hover` | `#ececec` | `#2f2f2f` | 列表项/侧栏项 hover 与选中 |
-| `--border` | `#e5e5e5` | `#3a3a3a` | 分隔线、输入框描边 |
-| `--muted` | `#5d5d5d` | `#b4b4b4` | 次要文字（对比度 ≥ 4.5:1） |
-| `--primary` | `#0d0d0d` | `#ffffff` | 发送按钮、主按钮 |
-| `--primary-foreground` | `#ffffff` | `#0d0d0d` | 主按钮文字 |
-| `--danger` | `#d92d20` | `#f97066` | 删除、已延期 |
+| 变量                   | 浅色      | 深色      | 用途                       |
+| ---------------------- | --------- | --------- | -------------------------- |
+| `--background`         | `#ffffff` | `#212121` | 主内容区                   |
+| `--foreground`         | `#0d0d0d` | `#ececec` | 正文                       |
+| `--sidebar`            | `#f9f9f9` | `#171717` | 侧栏背景                   |
+| `--surface`            | `#ffffff` | `#303030` | Composer、卡片、弹出层     |
+| `--surface-hover`      | `#ececec` | `#2f2f2f` | 列表项/侧栏项 hover 与选中 |
+| `--border`             | `#e5e5e5` | `#3a3a3a` | 分隔线、输入框描边         |
+| `--muted`              | `#5d5d5d` | `#b4b4b4` | 次要文字（对比度 ≥ 4.5:1） |
+| `--primary`            | `#0d0d0d` | `#ffffff` | 发送按钮、主按钮           |
+| `--primary-foreground` | `#ffffff` | `#0d0d0d` | 主按钮文字                 |
+| `--danger`             | `#d92d20` | `#f97066` | 删除、已延期               |
 
 圆角：Composer `rounded-[28px]`，列表项与菜单 `rounded-xl`，按钮 `rounded-full`。阴影仅用于 Composer 与弹出层。字体沿用现有 Geist + 中文系统字体回退。
 
@@ -47,9 +47,12 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 ## R2. 不依赖 JS 的抽屉、菜单与弹出层
 
 **Decision**：
+
 - 移动端侧栏抽屉、“⋯”菜单、筛选面板、Composer 工具条的弹出层，统一使用 HTML **`popover` 属性** + `popovertarget` 按钮。它在 JS 加载前就能用，并自带 Esc 关闭、点外部关闭（light dismiss）和焦点管理。
 - Composer 中“更多选项”的展开、主列表底部“已完成（N）”折叠分组使用 `<details>/<summary>`（FR-036）。
 - 需要用户确认的操作（完成仍有未完成子任务的父任务、删除有任务的标签或项目、删除重复任务时选择范围）**不用** `confirm()` 或 JS 对话框。Server Action 先返回 `{ needsConfirm }` 状态，界面再渲染一个确认表单。`useActionState` 在无 JS 时也会把这个状态渲染回页面，因此确认流程同样可以渐进增强。
+
+- **实现约束（实测，Next 16.4.3）**：`useActionState` 不能与 `.bind` 绑定参数的 Server Action 一起使用——页面水合前以原生表单提交时，服务端渲染会陷入死循环（CPU 持续 100%+、内存不断增长）。需要 `useActionState` 的 action（`completeTask`、`deleteTask`、`purgeTask` 等）一律以 `(prevState, formData)` 为签名，任务 id 通过隐藏字段 `id` 传入并用 Zod 校验；只作普通表单 action 的（`uncompleteTask`、`restoreTask`）可以继续用 `.bind`。
 
 **Rationale**：满足宪章 IV（核心操作无 JS 可用）和宪章 V（不引入 UI 库）。目标浏览器（iOS Safari 17+、Chromium 114+）都支持 `popover`。
 
@@ -60,6 +63,7 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 ## R3. 时区、日期计算与截止时间存储
 
 **Decision**：
+
 - 截止时间存为 UTC 绝对时刻 `due_at`，另加 `due_has_time` 标记“只设了日期”。只设日期时，`due_at` = 当地 23:59:59.999。“已延期”的判定统一为 `due_at < now`。
 - 用户时区：客户端组件 `<TimezoneSync>` 在首次加载时把 `Intl.DateTimeFormat().resolvedOptions().timeZone` 写入 `tz` cookie（有效期 1 年）。如果它和现值不同，就调用 `router.refresh()`。服务端渲染和 Server Action 通过 `cookies()` 读取它；没有 cookie 时（首次访问或无 JS）回退到环境变量 `APP_TIMEZONE`（默认 `Asia/Shanghai`，在 `src/lib/env.ts` 中校验）。
 - 日期时间都由服务端按这个时区格式化（`Intl.DateTimeFormat`），避免水合不一致。
@@ -82,7 +86,7 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 - 只有日期没有时间 → `hasTime = false`；只有时间没有日期 → 今天（如果该时刻已过，则取明天）。
 - 解析不出来 → `{ ok: false }`，界面提示可用的写法示例（US3 场景 7）。
 
-客户端在输入时实时显示换算结果（“→ 11月2日 周日 15:00”），满足“保存前显示”。服务端在 Server Action 里用同一个函数重新解析，以服务端结果为准。无 JS 时没有实时预览：服务端解析成功后保存，并在任务行上显示具体时间；解析失败则返回错误，并保留用户输入。
+客户端在输入时实时显示换算结果（“→ 11月2日 周日 15:00”），满足“保存前显示”；若换算结果早于当前时间，预览同时提示“截止时间早于当前时间”（Edge Case“保存前给出提示”）。服务端在 Server Action 里用同一个函数重新解析，以服务端结果为准。无 JS 时没有实时预览：服务端解析成功后直接保存，并在任务行上显示具体时间；解析失败则返回错误，并保留用户输入。这一行为已在澄清（2026-10-31）中确认，并写入 FR-019。
 
 **Rationale**：FR-019 的语法范围很窄，几百行以内的解析器就能 100% 覆盖（SC-006），用 Vitest 做表驱动测试，覆盖每种写法和边界。
 
@@ -93,6 +97,7 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 ## R5. 数据刷新与 Server Action 模式
 
 **Decision**：
+
 - 任务数据不缓存（不用 `'use cache'`）。所有读取都在 `<Suspense>` 内（`01-getting-started/08-caching.md`）。
 - 写操作完成后调用 `revalidatePath("/", "layout")`，刷新整个应用，因为侧栏计数、列表、详情都依赖同一份数据。在 Server Function 中，它会在同一次响应里返回更新后的 UI（`03-api-reference/04-functions/revalidatePath.md`、`02-guides/server-actions.md`）。
 - 需要“当前时间”的读取（判断已延期、到期提醒）放在 DAL 函数里，先 `await connection()` 再取 `Date.now()`（`connection.md`），避免预渲染时把时间固定下来。
@@ -110,8 +115,9 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 ## R6. 重复任务的语义细化
 
 **Decision**：
+
 1. 下一次截止时间按“完成时刻 + 规则”计算（澄清 Q3）。日期取完成时刻之后、第一个符合规则的日子，时钟点取完成时的时钟点；纯函数 `nextOccurrence` 见 [data-model.md](./data-model.md#recurrence_rules重复规则)。
-2. FR-027 的“仅本次 / 本次及以后”只区分**截止时间与重复规则**的修改范围。标题、备注、标签等内容总是修改当前实例，下一次实例从当前实例复制，所以修改会自然延续。
+2. FR-027 的“仅本次 / 本次及以后”只在**修改当前实例的截止时间**时询问：选“本次及以后”时按新截止日期更新规则（每周替换星期位、每月改日号、每天不变）。直接修改规则本身不询问，总是从当前实例起生效（澄清 2026-10-31）。标题、备注、标签等内容总是修改当前实例，下一次实例从当前实例复制，所以修改会自然延续。具体规则见 data-model「编辑范围」。
 3. “仅删除本次”= 删除本实例，并以删除时刻为起点生成下一次实例（澄清遗留项，按 Q3 同一规则）。
 4. 撤销完成时，回收由本实例生成、还没有被完成的下一次实例；如果下一次实例已经完成，本实例就转为普通任务。
 5. FR-028 用部分唯一索引兜底，见 data-model。
@@ -120,13 +126,14 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 
 **Alternatives considered**：给规则存独立模板——见上，拒绝；预先生成未来 N 个实例——和“从完成时刻计算”矛盾，也违反 FR-028。
 
-> ⚠️ 第 2 点比 FR-027 字面意思更窄，需要在 `/speckit-tasks` 之前请用户确认（见 plan.md 的“待确认”）。
+> 第 2 点已在澄清（2026-10-31）中确认，并写入 FR-027 与 US4 场景 4。
 
 ---
 
 ## R7. 应用内提醒（FR-021/022/023）
 
 **Decision**：
+
 - 每个任务最多一个提醒，存为 `remind_offset_min` + 冗余的 `remind_at`。
 - 根布局里放一个 `<Suspense>` 包裹的服务端组件 `ReminderFeed`，用来读取：(a) 已到期但还没显示的提醒 `remind_at <= now AND reminder_seen_at IS NULL`；(b) 未来 24 小时内的提醒。它把这两类数据传给客户端组件 `<ReminderCenter>`。
 - `<ReminderCenter>` 收到后：(a) 立即显示为 toast；(b) 用 `setTimeout` 定时，到点显示。页面重新可见（`visibilitychange`）时调用 `router.refresh()` 重新拉取。显示后调用 Server Action `markRemindersSeen(ids)`，此后同一提醒不会再显示（edge case“不重复显示”）。
@@ -152,6 +159,7 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 ## R9. 预置标签与数据迁移
 
 **Decision**：
+
 - `pnpm db:generate` 生成表结构迁移。
 - 另外用 `drizzle-kit generate --custom --name=seed_preset_tags_and_backfill` 生成一个自定义迁移，用来：(a) 插入预置标签“工作 / 生活 / 学习”（`INSERT OR IGNORE`）；(b) 回填旧数据，`completed = 1` 的任务设置 `completed_at = updated_at`，然后删除 `completed` 列。如果 drizzle-kit 生成的 SQLite 重建表迁移已经做了列迁移，以生成结果为准，在自定义迁移里只补回填。
 - 已提交的 `0000` 迁移不修改。
@@ -165,10 +173,13 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 ## R10. 断网提示（FR-035）
 
 **Decision**：
+
 - 不开启 Next.js 实验特性 `experimental.useOffline`。它会让被中断的 Server Action 保持等待、恢复联网后自动重试（`02-guides/offline-support.md`），这和澄清 Q2 的结论“断网时明确提示未保存、不自动重试”相冲突。
 - 客户端组件 `<OfflineBanner>` 监听 `online` / `offline` 事件，断网时在顶部显示常驻提示“网络不可用，修改不会被保存”。
 - 所有表单的 `onSubmit` 增强：如果 `navigator.onLine === false`，就 `preventDefault()`，显示“网络不可用，未保存”，表单内容保持不变。
-- 请求途中断网会导致 Action 抛出网络错误：由路由级 `error.tsx` 显示“保存失败，请检查网络后重试”。这种情况下可能丢失输入，属于少见的竞态，已记录为已知限制。
+- 请求途中断网会导致 Action 抛出网络错误：由路由级 `error.tsx` 显示“保存失败，请检查网络后重试”。
+- **草稿暂存**（澄清 2026-10-31，FR-035）：Composer 与任务详情表单使用客户端 hook `useFormDraft(formKey)`：提交时把表单字段写入 `sessionStorage`（键为 `draft:<formKey>`）；action 返回 `ok` 后删除；表单挂载时若存在草稿，则按字段逐个填回：只有当字段的当前值仍等于服务端渲染时的初始值（`defaultValue`；Composer 为空串，详情表单为任务的已保存值）时才用草稿覆盖，这样既能在详情表单中恢复修改，又不会覆盖水合前用户已输入的内容；有字段被恢复时显示 `role="status"` 提示“已恢复未保存的修改”。草稿包含隐藏字段（如 Composer 的 `requestId`），填回时一并恢复，这样请求实际已到达服务器、只是响应丢失时，再次提交会被识别为重复提交，不会重复创建（FR-033）。`error.tsx` 的“重试”按钮调用 `reset()` 重新渲染路由，表单随之挂载并恢复草稿。不自动重新提交。草稿只是未提交成功的表单输入，不是任务数据，与“不在本地暂存任务数据”不冲突。
+- 无 JS 时请求途中断网由浏览器显示网络错误页，返回上一页时浏览器通常会保留表单内容；这是浏览器行为，不额外处理。
 
 **Rationale**：用平台事件就能满足“明确提示、保留输入”，不需要引入实验特性或 Service Worker。
 
@@ -196,9 +207,10 @@ Next.js 相关结论均来自项目内置文档 `node_modules/next/dist/docs/01-
 ## R13. 测试策略
 
 **Decision**：
+
 - **Vitest 单元测试**（`src/**/*.test.ts`）：`due-parser`（表驱动，覆盖 FR-019 的所有写法和无法识别的输入）、`recurrence`（每天、每周多选、每月 31 号、跨年、夏令时时区）、`status`（显示状态派生、进度百分比）、各 `validation.ts` 中的 schema、搜索关键词转义。
 - **Vitest 集成测试**（`*.integration.test.ts`）：使用临时 libSQL 文件数据库并执行全部迁移。对 `next/cache`、`next/headers` 用 `vi.mock`，对 `server-only` 在 vitest 配置里设置空别名。覆盖事务密集的操作：完成或撤销重复任务、恢复重复任务、删除标签或项目时解除关联、回收站过期过滤、部分唯一索引。
-- **Playwright E2E**（`e2e/*.spec.ts`）：每个用户故事至少一个主流程，跑桌面、Android、iOS 三个视口（宪章 III），另加无 JS 的创建、完成和删除测试（`javaScriptEnabled: false`）。提醒相关测试使用 `page.clock` 控制时间。
+- **Playwright E2E**（`e2e/*.spec.ts`）：每个用户故事至少一个主流程，跑桌面、Android、iOS 三个视口（宪章 III），另加“页面脚本未加载”的创建、完成和删除测试：用 `page.route` 拦截应用的脚本包，使页面始终不水合。不使用 `javaScriptEnabled: false`，因为开启 Cache Components 后 `<Suspense>` 内的动态内容要靠 React 的内联脚本插入页面，完全禁用 JS 时只能看到占位；而宪章 IV 针对的是“脚本尚未加载完”的水合延迟，此时内联脚本照常执行。提醒相关测试使用 `page.clock` 控制时间。
 - 修改现有的 `e2e/tasks.spec.ts`，适配新界面（宪章 III 不允许删除测试：沿用原有用例的语义，只更新选择器）。
 
 **Rationale**：宪章 III 要求纯逻辑必须有单元测试、每个用户故事必须有 E2E，事务正确性则用集成测试兜底。

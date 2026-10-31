@@ -1,33 +1,40 @@
 @import "tailwindcss";
 
+/* 类 ChatGPT 的中性灰阶配色（research R1）；彩色只用于“危险/已延期”，且始终配文字或图标 */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0d0d0d;
+  --sidebar: #f9f9f9;
   --surface: #ffffff;
+  --surface-hover: #ececec;
   --border: #e5e5e5;
-  --muted: #737373;
-  --primary: #2563eb;
+  --muted: #5d5d5d;
+  --primary: #0d0d0d;
   --primary-foreground: #ffffff;
-  --danger: #dc2626;
+  --danger: #d92d20;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --surface: #171717;
-    --border: #2e2e2e;
-    --muted: #a3a3a3;
-    --primary: #3b82f6;
-    --primary-foreground: #ffffff;
-    --danger: #f87171;
+    --background: #212121;
+    --foreground: #ececec;
+    --sidebar: #171717;
+    --surface: #303030;
+    --surface-hover: #2f2f2f;
+    --border: #3a3a3a;
+    --muted: #b4b4b4;
+    --primary: #ffffff;
+    --primary-foreground: #0d0d0d;
+    --danger: #f97066;
   }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
   --color-border: var(--border);
   --color-muted: var(--muted);
   --color-primary: var(--primary);
@@ -54,7 +61,97 @@ body {
   overscroll-behavior-y: none;
 }
 
-button {
+button,
+summary {
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/* 焦点可见（键盘操作，宪章 IV） */
+:where(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--foreground) 40%, transparent);
+  outline-offset: 2px;
+}
+
+/* ── 侧栏：移动端为 popover 抽屉，从左侧滑入；桌面端常驻 ─────────────────── */
+#sidebar[popover] {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(85vw, 300px);
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  transform: translateX(-100%);
+  transition:
+    transform 180ms ease-out,
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+
+#sidebar[popover]:popover-open {
+  transform: translateX(0);
+}
+
+@starting-style {
+  #sidebar[popover]:popover-open {
+    transform: translateX(-100%);
+  }
+}
+
+#sidebar[popover]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+@media (min-width: 1024px) {
+  /* 桌面端覆盖 popover 的默认隐藏，作为常驻侧栏 */
+  #sidebar[popover] {
+    display: flex;
+    position: sticky;
+    top: 0;
+    inset: auto;
+    width: 260px;
+    height: 100dvh;
+    transform: none;
+    transition: none;
+  }
+
+  html[data-sidebar-collapsed] #sidebar[popover] {
+    display: none;
+  }
+}
+
+/* ── 通用弹出层（菜单、筛选等）：轻微淡入 ───────────────────────────────── */
+.menu-popover {
+  opacity: 0;
+  transition:
+    opacity 150ms ease-out,
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+
+.menu-popover:popover-open {
+  opacity: 1;
+}
+
+@starting-style {
+  .menu-popover:popover-open {
+    opacity: 0;
+  }
+}
+
+/* <details> 的默认三角由我们自己的图标替代 */
+summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }
