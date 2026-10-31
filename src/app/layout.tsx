@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { ReminderFeed } from "@/components/reminders/reminder-feed";
 import { OfflineBanner } from "@/components/shell/offline-banner";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TimezoneSync } from "@/components/shell/timezone-sync";
@@ -50,6 +52,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </div>
           <TimezoneSync />
+          <Suspense fallback={null}>
+            <ReminderFeed />
+          </Suspense>
         </ToastProvider>
       </body>
     </html>

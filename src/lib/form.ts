@@ -12,7 +12,7 @@ export type ConfirmKind =
 export type FormState<V extends Record<string, unknown> = Record<string, unknown>> = {
   ok?: true;
   /** 校验失败时回填用户输入（FR-008） */
-  values?: Partial<Record<keyof V, string>>;
+  values?: Partial<V>;
   fieldErrors?: Partial<Record<keyof V, string[]>>;
   /** 非字段错误，如“任务不存在或已被删除” */
   formError?: string;

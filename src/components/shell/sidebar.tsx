@@ -1,15 +1,19 @@
 import { Suspense } from "react";
 
+import { getOverdueCount } from "@/features/tasks/queries";
 import { NavLink, StaticNavLink } from "./nav-link";
+import { SidebarGroups, SidebarGroupsSkeleton } from "./sidebar-groups";
 
 const NAV = [
   { href: "/", label: "全部任务", icon: "▣" },
-  // “已延期”入口在 US2 的状态筛选可用后加入（T065）
+  { href: "/?status=overdue", label: "已延期", icon: "◷", countKey: "overdue" },
   { href: "/trash", label: "回收站", icon: "🗑" },
   { href: "/manage", label: "管理", icon: "⚙" },
 ] as const;
 
-function NavItems({ Item }: { Item: typeof NavLink }) {
+type Counts = { overdue?: number };
+
+function NavItems({ Item, counts = {} }: { Item: typeof NavLink; counts?: Counts }) {
   return (
     <>
       <div className="flex flex-col gap-0.5">
@@ -21,24 +25,30 @@ function NavItems({ Item }: { Item: typeof NavLink }) {
         </Item>
       </div>
       <div className="flex flex-col gap-0.5">
-        {NAV.map((item) => (
-          <Item key={item.href} href={item.href}>
-            <span aria-hidden className="w-4 text-center">
-              {item.icon}
-            </span>
-            {item.label}
-          </Item>
-        ))}
+        {NAV.map((item) => {
+          const count = "countKey" in item ? counts[item.countKey] : undefined;
+          return (
+            <Item key={item.href} href={item.href}>
+              <span aria-hidden className="w-4 text-center">
+                {item.icon}
+              </span>
+              <span className="flex-1">{item.label}</span>
+              {!!count && <span className="text-xs text-muted">{count}</span>}
+            </Item>
+          );
+        })}
       </div>
     </>
   );
 }
 
-/**
- * 侧栏：移动端（<1024px）为 popover 抽屉，桌面端常驻 260px（样式见 globals.css #sidebar）。
- * children 为后续故事追加的分组（项目、标签）。
- */
-export function Sidebar({ children }: { children?: React.ReactNode }) {
+/** 读取“已延期”计数后渲染导航（读取 searchParams 与数据库，需在 Suspense 内） */
+async function NavWithCounts() {
+  return <NavItems Item={NavLink} counts={{ overdue: await getOverdueCount() }} />;
+}
+
+/** 侧栏：移动端（<1024px）为 popover 抽屉，桌面端常驻 260px（样式见 globals.css #sidebar） */
+export function Sidebar() {
   return (
     <div id="sidebar" popover="auto" className="shrink-0 flex-col bg-sidebar text-foreground">
       <nav
@@ -48,9 +58,11 @@ export function Sidebar({ children }: { children?: React.ReactNode }) {
         <p className="px-3 pt-2 text-base font-semibold">TaskAgent</p>
         {/* NavLink 读取 searchParams，需在 Suspense 内；占位为不带当前项标记的同样链接 */}
         <Suspense fallback={<NavItems Item={StaticNavLink} />}>
-          <NavItems Item={NavLink} />
+          <NavWithCounts />
         </Suspense>
-        {children}
+        <Suspense fallback={<SidebarGroupsSkeleton />}>
+          <SidebarGroups />
+        </Suspense>
       </nav>
     </div>
   );

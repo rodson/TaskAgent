@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // E2E 时隐藏开发指示器：手机视口下它会盖住底部输入框的第一个按钮（编译与运行时错误仍会显示）
+  ...(process.env.E2E === "1" ? { devIndicators: false as const } : {}),
   partialPrefetching: true,
   turbopack: {
     rules: {

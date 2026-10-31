@@ -1,11 +1,32 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  gt,
+  lt,
+  lte,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { connection } from "next/server";
 
 import { db } from "@/db";
 import { projects, recurrenceRules, subtasks, tags, taskTags, tasks } from "@/db/schema";
+import { escapeLike } from "./search";
 import { deriveDisplayStatus, progress, type DisplayStatus, type Progress } from "./status";
+import { formatDue } from "./time";
+import { resolveTimeZone } from "./timezone";
 import { trashCutoff, TRASH_RETENTION_MS } from "./trash";
+import { EMPTY_LIST_QUERY, type ListQuery, type Sort } from "./validation";
 
 // 数据访问层（DAL）：页面只通过这里读数据；返回值裁剪为界面所需字段（宪章 II，data-model「读模型」）
 
@@ -14,7 +35,10 @@ export type TaskListItem = {
   title: string;
   priority: "high" | "medium" | "low";
   displayStatus: DisplayStatus;
+  workflowStatus: "todo" | "in_progress";
   dueAt: Date | null;
+  /** 按用户时区格式化后的截止时间（如“明天 15:00”），无截止时间为 null */
+  dueLabel: string | null;
   dueHasTime: boolean;
   isRecurring: boolean;
   projectName: string | null;
@@ -25,7 +49,6 @@ export type TaskListItem = {
 
 export type TaskDetail = TaskListItem & {
   notes: string;
-  workflowStatus: "todo" | "in_progress";
   remindOffsetMin: number | null;
   recurrence: {
     frequency: "daily" | "weekly" | "monthly";
@@ -65,9 +88,10 @@ function selectList() {
 
 type ListRow = Awaited<ReturnType<typeof selectList>>[number];
 
-/** 一次性为多条任务补上标签与子任务进度，避免逐条查询 */
+/** 一次性为多条任务补上标签、子任务进度与格式化后的截止时间，避免逐条查询 */
 async function enrich(rows: ListRow[], now: Date): Promise<TaskListItem[]> {
   if (rows.length === 0) return [];
+  const timeZone = await resolveTimeZone();
   const ids = rows.map((r) => r.id);
 
   const tagRows = await db
@@ -99,7 +123,9 @@ async function enrich(rows: ListRow[], now: Date): Promise<TaskListItem[]> {
       title: r.title,
       priority: r.priority,
       displayStatus: deriveDisplayStatus(r, now),
+      workflowStatus: r.workflowStatus,
       dueAt: r.dueAt,
+      dueLabel: r.dueAt ? formatDue(r.dueAt, r.dueHasTime, now, timeZone) : null,
       dueHasTime: r.dueHasTime,
       isRecurring: r.recurrenceRuleId !== null,
       projectName: r.projectName,
@@ -110,23 +136,94 @@ async function enrich(rows: ListRow[], now: Date): Promise<TaskListItem[]> {
   });
 }
 
-/** 主列表：未完成任务 + 底部“已完成（N）”分组（FR-036）；归档项目中的任务不出现（FR-011） */
-export async function listTasks(): Promise<{ open: TaskListItem[]; completed: TaskListItem[] }> {
+const PRIORITY_RANK = sql`case ${tasks.priority} when 'high' then 0 when 'medium' then 1 else 2 end`;
+// 有截止时间的升序在前，无截止时间的按创建时间倒序在后
+const BY_DUE = [sql`${tasks.dueAt} is null`, asc(tasks.dueAt), desc(tasks.createdAt)];
+
+const ORDER_BY: Record<Sort, SQL[]> = {
+  due: BY_DUE,
+  priority: [PRIORITY_RANK, ...BY_DUE],
+  created: [desc(tasks.createdAt)],
+};
+
+/** 除状态外的筛选条件（SQL）；状态按显示状态在内存中匹配，与 deriveDisplayStatus 完全一致 */
+function filterConditions(query: ListQuery): SQL | undefined {
+  const conditions: (SQL | undefined)[] = [isNull(tasks.deletedAt)];
+
+  // 未指定项目时排除归档项目中的任务；指定项目时（含归档项目）只看该项目（FR-011）
+  conditions.push(
+    query.project
+      ? eq(tasks.projectId, query.project)
+      : or(isNull(tasks.projectId), isNull(projects.archivedAt)),
+  );
+
+  if (query.tag.length > 0) {
+    conditions.push(
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(taskTags)
+          .where(and(eq(taskTags.taskId, tasks.id), inArray(taskTags.tagId, query.tag))),
+      ),
+    );
+  }
+
+  if (query.priority.length > 0) conditions.push(inArray(tasks.priority, query.priority));
+
+  if (query.q) {
+    // SQLite 的 LIKE 对 ASCII 不区分大小写，满足“英文不区分大小写”（FR-037）
+    const pattern = `%${escapeLike(query.q)}%`;
+    const like = (column: SQLWrapper) => sql`${column} like ${pattern} escape '\\'`;
+    conditions.push(
+      or(
+        like(tasks.title),
+        like(tasks.notes),
+        exists(
+          db
+            .select({ one: sql`1` })
+            .from(subtasks)
+            .where(and(eq(subtasks.taskId, tasks.id), like(subtasks.title))),
+        ),
+      ),
+    );
+  }
+
+  return and(...conditions);
+}
+
+/**
+ * 主列表（FR-016、036、037）：同一维度内为“或”，不同维度之间为“且”。
+ * 默认 open 只含未完成任务，已完成任务进入 completed 分组（同样受除状态外的条件过滤）；
+ * 状态筛选包含“已完成”时，已完成任务直接出现在 open 中，completed 为空。
+ */
+export async function listTasks(
+  query: ListQuery = EMPTY_LIST_QUERY,
+): Promise<{ open: TaskListItem[]; completed: TaskListItem[] }> {
   await connection();
   const now = new Date();
 
   const rows = await selectList()
-    .where(and(isNull(tasks.deletedAt), or(isNull(tasks.projectId), isNull(projects.archivedAt))))
-    // 默认按截止时间：有截止时间的升序在前，无截止时间的按创建时间倒序在后
-    .orderBy(sql`${tasks.dueAt} is null`, asc(tasks.dueAt), desc(tasks.createdAt));
-
+    .where(filterConditions(query))
+    .orderBy(...ORDER_BY[query.sort]);
   const items = await enrich(rows, now);
-  const open = items.filter((t) => t.completedAt === null);
-  const completed = items
-    .filter((t) => t.completedAt !== null)
-    .sort((a, b) => b.completedAt!.getTime() - a.completedAt!.getTime());
-  return { open, completed };
+
+  if (query.status.length > 0) {
+    const statuses = new Set<DisplayStatus>(query.status);
+    const open = items.filter((t) => statuses.has(t.displayStatus));
+    const completed = statuses.has("done")
+      ? []
+      : items.filter((t) => t.displayStatus === "done").sort(byCompletedDesc);
+    return { open, completed };
+  }
+
+  return {
+    open: items.filter((t) => t.completedAt === null),
+    completed: items.filter((t) => t.completedAt !== null).sort(byCompletedDesc),
+  };
 }
+
+const byCompletedDesc = (a: TaskListItem, b: TaskListItem) =>
+  b.completedAt!.getTime() - a.completedAt!.getTime();
 
 /** 任务详情；不存在或已在回收站返回 null */
 export async function getTaskDetail(id: string): Promise<TaskDetail | null> {
@@ -206,4 +303,76 @@ export async function getTrashedTask(id: string): Promise<{ id: string; title: s
     .from(tasks)
     .where(and(eq(tasks.id, id), inTrash(new Date())));
   return row ?? null;
+}
+
+export type DueReminder = {
+  taskId: string;
+  title: string;
+  dueAt: Date;
+  dueHasTime: boolean;
+  remindAt: Date;
+  /** 按用户时区格式化后的截止时间，用于提醒文案 */
+  dueLabel: string;
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * 应用内提醒（FR-022、research R7）：(a) 已到期但还没显示过的提醒；(b) 未来 24 小时内的提醒，
+ * 由客户端定时显示。只取未完成、未删除的任务（补显示时任务已完成或已删除则不再提醒）。
+ */
+export async function getDueReminders(): Promise<DueReminder[]> {
+  await connection();
+  const now = new Date();
+  const rows = await db
+    .select({
+      taskId: tasks.id,
+      title: tasks.title,
+      dueAt: tasks.dueAt,
+      dueHasTime: tasks.dueHasTime,
+      remindAt: tasks.remindAt,
+    })
+    .from(tasks)
+    .where(
+      and(
+        isNull(tasks.completedAt),
+        isNull(tasks.deletedAt),
+        isNotNull(tasks.dueAt),
+        isNotNull(tasks.remindAt),
+        or(
+          and(lte(tasks.remindAt, now), isNull(tasks.reminderSeenAt)),
+          and(gt(tasks.remindAt, now), lte(tasks.remindAt, new Date(now.getTime() + DAY))),
+        ),
+      ),
+    )
+    .orderBy(asc(tasks.remindAt))
+    .limit(50);
+
+  const timeZone = await resolveTimeZone();
+  return rows.map((r) => ({
+    taskId: r.taskId,
+    title: r.title,
+    dueAt: r.dueAt!,
+    dueHasTime: r.dueHasTime,
+    remindAt: r.remindAt!,
+    dueLabel: formatDue(r.dueAt!, r.dueHasTime, now, timeZone),
+  }));
+}
+
+/** 侧栏“已延期”计数：未完成、未删除、不属于归档项目且已过截止时间（FR-011、020） */
+export async function getOverdueCount(): Promise<number> {
+  await connection();
+  const [row] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(tasks)
+    .leftJoin(projects, eq(tasks.projectId, projects.id))
+    .where(
+      and(
+        isNull(tasks.deletedAt),
+        isNull(tasks.completedAt),
+        lt(tasks.dueAt, new Date()),
+        or(isNull(tasks.projectId), isNull(projects.archivedAt)),
+      ),
+    );
+  return Number(row.count);
 }

@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { subtasks, tags, taskTags, tasks } from "@/db/schema";
+import { projects, subtasks, tags, taskTags, tasks } from "@/db/schema";
 import { resetTestDb, testDb } from "@/test/db";
+import { fd } from "@/test/integration";
 import { flushAfter, RedirectError } from "@/test/next-mocks";
 import {
   completeTask,
@@ -10,10 +11,11 @@ import {
   deleteTask,
   purgeTask,
   restoreTask,
+  setWorkflowStatus,
   uncompleteTask,
   updateTask,
 } from "./actions";
-import { listTasks, listTrash } from "./queries";
+import { getTaskDetail, listTasks, listTrash } from "./queries";
 import { purgeExpiredTrash } from "./trash";
 
 vi.mock("@/db", async () => ({ db: (await import("@/test/db")).testDb.db }));
@@ -24,12 +26,6 @@ vi.mock("next/navigation", async () => (await import("@/test/next-mocks")).nextN
 
 const db = testDb.db;
 const DAY = 24 * 60 * 60 * 1000;
-
-function fd(values: Record<string, string>) {
-  const data = new FormData();
-  for (const [k, v] of Object.entries(values)) data.append(k, v);
-  return data;
-}
 
 async function create(title = "买牛奶") {
   const requestId = crypto.randomUUID();
@@ -225,5 +221,74 @@ describe("listTasks", () => {
     expect(open.map((t) => t.id)).toEqual([a]);
     expect(completed.map((t) => t.id)).toEqual([b]);
     expect(completed[0].displayStatus).toBe("done");
+  });
+});
+
+describe("categories", () => {
+  async function presetTag(name: string) {
+    return (await db.select().from(tags)).find((t) => t.name === name)!.id;
+  }
+
+  it("creates with priority, tags and project", async () => {
+    const work = await presetTag("工作");
+    const [project] = await db.insert(projects).values({ name: "搬家" }).returning();
+    const requestId = crypto.randomUUID();
+    const state = await createTask(
+      {},
+      fd({
+        requestId,
+        title: "打包",
+        priority: "high",
+        tagIds: [work, work],
+        projectId: project.id,
+      }),
+    );
+    expect(state.ok).toBe(true);
+    const [item] = (await listTasks()).open;
+    expect(item).toMatchObject({ priority: "high", projectName: "搬家" });
+    expect(item.tags.map((t) => t.id)).toEqual([work]);
+  });
+
+  it("replaces tags and changes priority, project and status on update", async () => {
+    const work = await presetTag("工作");
+    const life = await presetTag("生活");
+    const id = await create();
+    await updateTask({}, fd({ id, title: "买牛奶", tagIds: [work] }));
+    await updateTask(
+      {},
+      fd({
+        id,
+        title: "买牛奶",
+        tagIds: [life],
+        priority: "medium",
+        workflowStatus: "in_progress",
+      }),
+    );
+    const detail = await getTaskDetail(id);
+    expect(detail?.tags.map((t) => t.id)).toEqual([life]);
+    expect(detail).toMatchObject({
+      priority: "medium",
+      workflowStatus: "in_progress",
+      projectId: null,
+    });
+  });
+
+  it("rejects unknown tags or projects", async () => {
+    const state = await createTask(
+      {},
+      fd({ requestId: crypto.randomUUID(), title: "x", tagIds: [crypto.randomUUID()] }),
+    );
+    expect(state.formError).toBe("请求无效");
+    expect(await db.select().from(tasks)).toHaveLength(0);
+  });
+
+  it("switches between todo and in progress but not for completed tasks", async () => {
+    const id = await create();
+    await setWorkflowStatus(id, fd({ status: "in_progress" }));
+    expect((await row(id))?.workflowStatus).toBe("in_progress");
+
+    await completeTask({}, fd({ id }));
+    await setWorkflowStatus(id, fd({ status: "todo" }));
+    expect((await row(id))?.workflowStatus).toBe("in_progress");
   });
 });
