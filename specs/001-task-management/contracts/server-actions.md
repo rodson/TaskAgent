@@ -53,28 +53,28 @@ type ConfirmKind =
 
 | Action           | 输入                                | 行为                                                                 | 需求        |
 | ---------------- | ----------------------------------- | -------------------------------------------------------------------- | ----------- |
-| `addSubtask`     | `taskId`(bind)、`title`             | 追加到末尾；超过 100 个 → `formError`                                | FR-029      |
-| `updateSubtask`  | `id`(bind)、`title`                 | 修改标题                                                             | FR-029      |
+| `addSubtask`     | `taskId`（隐藏字段）、`title`       | 追加到末尾；超过 100 个 → `formError`                                | FR-029      |
+| `updateSubtask`  | `id`（隐藏字段）、`title`           | 修改标题                                                             | FR-029      |
 | `setSubtaskDone` | `id`(bind)、`done`(`"1"\|"0"`)      | 设为指定的完成状态（幂等：重复提交不会把状态切回去，FR-033）         | FR-029, 030 |
 | `deleteSubtask`  | `id`(bind)                          | 物理删除（随父任务的恢复不受影响：只删本条）                         | FR-029      |
 | `moveSubtask`    | `id`(bind)、`direction`(`up\|down`) | 与相邻项交换 position；用上移/下移按钮而非拖拽，保证键盘与无 JS 可用 | FR-029, 034 |
 
 ## tags（`src/features/tags/actions.ts`）
 
-| Action      | 输入                   | 行为                                                                                                    | 需求   |
-| ----------- | ---------------------- | ------------------------------------------------------------------------------------------------------- | ------ |
-| `createTag` | `name`(1–20)           | 同名（不区分大小写）→ `fieldErrors.name: "标签已存在"`                                                  | FR-009 |
-| `renameTag` | `id`(bind)、`name`     | 同上                                                                                                    | FR-009 |
-| `deleteTag` | `id`(bind)、`confirm?` | 关联任务数 > 0 且无 `confirm` → `needsConfirm: { kind: "delete-tag", count }`；确认后删除，关联级联移除 | FR-012 |
+| Action      | 输入                         | 行为                                                                                                    | 需求   |
+| ----------- | ---------------------------- | ------------------------------------------------------------------------------------------------------- | ------ |
+| `createTag` | `name`(1–20)                 | 同名（不区分大小写）→ `fieldErrors.name: "标签已存在"`                                                  | FR-009 |
+| `renameTag` | `id`（隐藏字段）、`name`     | 同上                                                                                                    | FR-009 |
+| `deleteTag` | `id`（隐藏字段）、`confirm?` | 关联任务数 > 0 且无 `confirm` → `needsConfirm: { kind: "delete-tag", count }`；确认后删除，关联级联移除 | FR-012 |
 
 ## projects（`src/features/projects/actions.ts`）
 
 | Action               | 输入                               | 行为                                     | 需求   |
 | -------------------- | ---------------------------------- | ---------------------------------------- | ------ |
 | `createProject`      | `name`(1–50)                       | 同名 → 字段错误                          | FR-011 |
-| `renameProject`      | `id`(bind)、`name`                 |                                          | FR-011 |
+| `renameProject`      | `id`（隐藏字段）、`name`           |                                          | FR-011 |
 | `setProjectArchived` | `id`(bind)、`archived`(`"1"\|"0"`) | 设置/清空 `archived_at`                  | FR-011 |
-| `deleteProject`      | `id`(bind)、`confirm?`             | 同 `deleteTag`，任务的 `project_id` 置空 | FR-012 |
+| `deleteProject`      | `id`（隐藏字段）、`confirm?`       | 同 `deleteTag`，任务的 `project_id` 置空 | FR-012 |
 
 ## 共享输入规则（validation.ts）
 
@@ -82,3 +82,5 @@ type ConfirmKind =
 - 多值字段（`tagIds`、`weekdays`）从 `formData.getAll()` 读取，去重后校验。
 - `dueText` 与 `dueAt` 同时提供时以 `dueAt` 为准（客户端已确认预览）；都为空 = 清除截止时间（同时清除提醒与重复规则）。
 - 枚举值非法、uuid 非法 → 统一 `formError: "请求无效"`，不暴露内部信息。
+- 截止时间与提醒的字段（见 `validation.ts`）：`dueAt`（有 JS 时客户端提交已确认的 ISO 时刻，`"none"` 表示清除）、`dueHasTime`（`"1"|"0"`）、`dueText`（中文相对时间）、`dueLocal`（`datetime-local` 值，按用户时区解析）；优先级 `dueAt` > `dueText` > `dueLocal`，都为空 = 清除截止时间。提醒为 `remindOffsetMin`（提前分钟数，或 `"custom"` 配合 `remindAt` / `remindLocal`）。重复规则为 `recurrence`（`daily|weekly|monthly`）、`weekdays`（多值 0–6）、`monthDay`（1–31）。
+- “(bind)”表示通过 `.bind(null, id)` 绑定，只用于普通表单 action；“（隐藏字段）”表示通过隐藏字段提交，用于 `useActionState`（两者不能混用，见 research R2）。
