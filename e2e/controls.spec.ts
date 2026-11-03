@@ -1,8 +1,29 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 import { composerInput } from "./helpers";
 
 // US2：一眼看懂、点得准的操作控件（specs/002-visual-redesign）
+
+test("聚焦的文本输入框只显示一层焦点提示", async ({ page }) => {
+  await page.goto("/");
+  const borderColor = (locator: Locator) =>
+    locator.evaluate((el) => getComputedStyle(el).borderTopColor);
+
+  // 无边框的 Composer：靠容器边框变色提示焦点，不再叠加 outline
+  const form = page.locator('form[aria-label="新建任务"]');
+  const idle = await borderColor(form);
+  const input = composerInput(page);
+  await input.focus();
+  await expect(input).toHaveCSS("outline-style", "none");
+  expect(await borderColor(form)).not.toBe(idle);
+
+  // 有边框的搜索框：只在自身边框上变色
+  const search = page.getByRole("searchbox", { name: "搜索任务" });
+  const searchIdle = await borderColor(search);
+  await search.focus();
+  await expect(search).toHaveCSS("outline-style", "none");
+  expect(await borderColor(search)).not.toBe(searchIdle);
+});
 
 test("icon buttons show a text tooltip on hover and keyboard focus", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chrome", "悬停提示只在有鼠标的设备上显示");

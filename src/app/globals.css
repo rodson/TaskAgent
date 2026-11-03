@@ -109,8 +109,13 @@ summary {
   touch-action: manipulation;
 }
 
-/* 焦点可见（键盘操作，宪章 IV） */
-:where(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
+/*
+ * 焦点可见（键盘操作，宪章 IV）。
+ * 文本输入框 / 文本域 / 下拉框自带 focus:border-* 焦点样式（见各组件 fieldClass），
+ * 不再叠加 outline，否则聚焦时会出现「自身边框 + 外圈」两层框；
+ * 复选框、单选框没有自定义焦点样式，仍需保留外圈。
+ */
+:where(a, button, summary, input[type="checkbox"], input[type="radio"], [tabindex]):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }

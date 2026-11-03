@@ -228,7 +228,7 @@ export function Composer({
         onChange={refreshSelection}
         // React 在 action 完成后会重置表单；reset 事件先于字段复位触发，下一轮再读取
         onReset={() => setTimeout(refreshSelection)}
-        className="mx-auto flex w-full max-w-3xl flex-col rounded-[28px] border border-border bg-surface px-2 pt-2 pb-1.5 shadow-[0_2px_12px_rgb(0_0_0/0.06)]"
+        className="mx-auto flex w-full max-w-3xl flex-col rounded-[28px] border border-border bg-surface px-2 pt-2 pb-1.5 shadow-[0_2px_12px_rgb(0_0_0/0.06)] has-[textarea:focus-visible]:border-foreground"
       >
         {/* 请求 id 即新任务 id，由服务端生成，重复提交不会重复创建（FR-033） */}
         <input type="hidden" name="requestId" defaultValue={state.requestId ?? initialRequestId} />
