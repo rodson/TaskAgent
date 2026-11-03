@@ -95,7 +95,7 @@ export function DueFields({
       !touched && initialLabel
         ? initialLabel
         : formatDueAbsolute(preview.due.at, preview.due.hasTime, now, browserTimeZone());
-    status = `→ ${label}${preview.due.hasTime ? "" : "（当天结束前）"}`;
+    status = `截止：${label}${preview.due.hasTime ? "" : "（当天结束前）"}`;
     if (touched && preview.due.at < now) status += " · 截止时间早于当前时间";
   } else if (preview.kind === "error") {
     status = `无法识别，可以这样写：${preview.examples.join("、")}`;
@@ -103,7 +103,7 @@ export function DueFields({
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={textId} className="text-sm font-medium">
+      <label htmlFor={textId} className="text-meta font-medium">
         截止时间（如：3天后、明天下午3点）
       </label>
       <input
@@ -121,7 +121,7 @@ export function DueFields({
           // 回车只用于确认输入，不提交外层表单
           if (e.key === "Enter" && !e.nativeEvent.isComposing) e.preventDefault();
         }}
-        className="min-h-11 rounded-xl border border-border bg-background px-3 text-base outline-none focus:border-foreground/40"
+        className="min-h-11 rounded-[10px] border border-border-strong bg-background px-3 text-base outline-none focus:border-foreground"
       />
       {hydrated && (
         <div className="flex flex-wrap gap-1">
@@ -134,7 +134,7 @@ export function DueFields({
                 if (localRef.current) localRef.current.value = "";
                 fromText(text);
               }}
-              className="min-h-11 rounded-full border border-border px-3 text-sm hover:bg-surface-hover active:bg-surface-hover"
+              className="min-h-11 rounded-full border border-border px-3 text-body hover:bg-hover active:bg-selected"
             >
               {text}
             </button>
@@ -148,17 +148,17 @@ export function DueFields({
         aria-label="选择具体时间"
         defaultValue={defaultLocal}
         onChange={(e) => fromLocal(e.currentTarget.value)}
-        className="min-h-11 rounded-xl border border-border bg-background px-3 text-base outline-none focus:border-foreground/40"
+        className="min-h-11 rounded-[10px] border border-border-strong bg-background px-3 text-base outline-none focus:border-foreground"
       />
       <p
         id={statusId}
         role="status"
-        className={`text-sm ${preview.kind === "error" ? "text-danger" : "text-muted"}`}
+        className={`text-meta ${preview.kind === "error" ? "text-danger" : "text-muted"}`}
       >
         {status}
       </p>
       {error && (
-        <p id={errorId} role="alert" className="text-sm text-danger">
+        <p id={errorId} role="alert" className="text-meta text-danger">
           {error}
         </p>
       )}

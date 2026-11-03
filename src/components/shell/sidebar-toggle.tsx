@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { Icon } from "@/components/ui/icon";
+
 const STORAGE_KEY = "sidebar-collapsed";
 const DESKTOP = "(min-width: 1024px)";
 
@@ -25,6 +27,7 @@ export function SidebarToggle() {
       type="button"
       popoverTarget="sidebar"
       aria-label="打开侧栏"
+      data-tooltip="打开侧栏"
       onClick={(event) => {
         if (!window.matchMedia(DESKTOP).matches) return;
         // 阻止 popovertarget 的默认行为，桌面端改为收起/展开常驻侧栏
@@ -33,18 +36,9 @@ export function SidebarToggle() {
         setCollapsed(collapsed);
         localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
       }}
-      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover active:bg-surface-hover"
+      className="flex size-11 shrink-0 items-center justify-center rounded-[10px] text-muted hover:bg-hover active:bg-selected"
     >
-      <svg
-        aria-hidden
-        viewBox="0 0 24 24"
-        className="size-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
-      </svg>
+      <Icon name="panel-left" />
     </button>
   );
 }

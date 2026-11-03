@@ -12,7 +12,7 @@ export function TagManager({ tags }: { tags: { id: string; name: string; taskCou
       items={tags.map((tag) => ({
         id: tag.id,
         name: tag.name,
-        extra: <span className="text-sm text-muted">{tag.taskCount} 个任务</span>,
+        extra: <span className="text-meta text-muted">{tag.taskCount} 个任务</span>,
       }))}
       createAction={createTag}
       renameAction={renameTag}

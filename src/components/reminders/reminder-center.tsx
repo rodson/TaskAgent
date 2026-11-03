@@ -30,7 +30,8 @@ export function ReminderCenter({ reminders }: { reminders: DueReminder[] }) {
         shown.add(keyOf(r));
         // 需手动关闭（不设 durationMs）
         showToast({
-          message: `⏰ ${r.title} · 截止 ${r.dueLabel}`,
+          message: `${r.title} · 截止 ${r.dueLabel}`,
+          icon: "bell",
           action: { label: "查看", onClick: () => router.push(`/tasks/${r.taskId}`) },
         });
       }

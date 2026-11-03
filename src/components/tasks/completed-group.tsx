@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import type { TaskListItem } from "@/features/tasks/queries";
 import { TaskRow } from "./task-row";
 
@@ -6,10 +7,12 @@ export function CompletedGroup({ tasks }: { tasks: TaskListItem[] }) {
   if (tasks.length === 0) return null;
   return (
     <details className="group mt-2">
-      <summary className="flex min-h-11 list-none items-center gap-2 rounded-lg px-3 text-sm text-muted hover:bg-surface-hover">
-        <span aria-hidden className="transition-transform group-open:rotate-90">
-          ▸
-        </span>
+      <summary className="flex min-h-11 list-none items-center gap-2 rounded-[10px] px-3 text-body text-muted hover:bg-hover">
+        <Icon
+          name="chevron-right"
+          size="sm"
+          className="transition-transform group-open:rotate-90"
+        />
         已完成（{tasks.length}）
       </summary>
       <ul className="flex flex-col">

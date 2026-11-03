@@ -2,12 +2,16 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { Icon, type IconName } from "@/components/ui/icon";
+
 type ToastAction = { label: string; onClick: () => void };
 
 export type ToastInput = {
   /** status：一般提示（提醒、撤销）；alert：离线、失败等需要立即播报的提示 */
   tone?: "status" | "alert";
   message: string;
+  /** 左侧语义图标；alert 默认为 circle-alert */
+  icon?: IconName;
   action?: ToastAction;
   /** 不传则需手动关闭 */
   durationMs?: number;
@@ -67,9 +71,15 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
     return () => clearTimeout(timer);
   }, [toast.id, toast.durationMs, onDismiss]);
 
+  const icon = toast.icon ?? (toast.tone === "alert" ? "circle-alert" : undefined);
+  const alert = toast.tone === "alert";
+
   return (
-    <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-border bg-surface py-1 pr-1 pl-4 shadow-lg">
-      <p className={`min-w-0 flex-1 py-2 text-sm ${toast.tone === "alert" ? "text-danger" : ""}`}>
+    <div className="toast-enter pointer-events-auto flex items-center gap-1 rounded-[14px] border border-border bg-surface py-1 pr-1 pl-4 shadow-popover">
+      {icon && (
+        <Icon name={icon} size="sm" className={`mr-1.5 ${alert ? "text-danger" : "text-muted"}`} />
+      )}
+      <p className={`min-w-0 flex-1 py-2 text-body ${alert ? "text-danger" : ""}`}>
         {toast.message}
       </p>
       {toast.action && (
@@ -79,7 +89,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
             toast.action!.onClick();
             onDismiss(toast.id);
           }}
-          className="min-h-11 shrink-0 rounded-full px-3 text-sm font-medium underline-offset-4 hover:bg-surface-hover active:bg-surface-hover"
+          className="min-h-11 shrink-0 rounded-full px-3 text-body font-medium underline-offset-4 hover:bg-hover active:bg-selected"
         >
           {toast.action.label}
         </button>
@@ -87,10 +97,11 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
       <button
         type="button"
         aria-label="关闭"
+        data-tooltip="关闭"
         onClick={() => onDismiss(toast.id)}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover active:bg-surface-hover"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover active:bg-selected"
       >
-        ✕
+        <Icon name="x" size="sm" />
       </button>
     </div>
   );

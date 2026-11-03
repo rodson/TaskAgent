@@ -29,8 +29,20 @@ test("touch targets are at least 44×44px", async ({ page }, testInfo) => {
   const row = await createTask(page, title);
 
   await expectMinTouchTarget(page.getByRole("banner").getByRole("button"));
+  await expectMinTouchTarget(page.getByRole("banner").getByRole("link"));
   await expectMinTouchTarget(page.getByRole("form", { name: "新建任务" }).getByRole("button"));
   await expectMinTouchTarget(row.getByRole("button"));
+  // 列表工具栏（002 US3）：筛选、排序按钮
+  await expectMinTouchTarget(page.getByRole("button", { name: /^筛选/ }));
+  await expectMinTouchTarget(page.getByRole("button", { name: /^排序：/ }));
+
+  // 已生效的筛选条件（002 US2）
+  await page.goto("/?priority=low");
+  const active = page.getByRole("list", { name: "已生效的筛选条件" }).getByRole("link");
+  await expect(active.first()).toBeVisible();
+  for (let i = 0; i < (await active.count()); i++) {
+    expect((await active.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
 
   const nav = await openSidebar(page);
   const links = nav.getByRole("link");

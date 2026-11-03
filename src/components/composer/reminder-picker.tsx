@@ -29,7 +29,8 @@ export function ReminderPicker({
     <Picker
       id={`${idPrefix}-remind-picker`}
       label="设置提醒"
-      icon="🔔"
+      tooltip="提醒"
+      icon="bell"
       active={active}
       disabled={!enabled}
       disabledReason="需先设置具体时刻"

@@ -36,13 +36,13 @@ export function ConfirmPanel({
       role="alertdialog"
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm"
+      className="flex flex-col gap-3 rounded-[14px] border border-border bg-surface p-4 shadow-sm"
     >
       <p id={titleId} ref={headingRef} tabIndex={-1} className="font-medium outline-none">
         {title}
       </p>
       {description && (
-        <p id={descriptionId} className="text-sm text-muted">
+        <p id={descriptionId} className="text-meta text-muted">
           {description}
         </p>
       )}
@@ -52,14 +52,14 @@ export function ConfirmPanel({
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-11 rounded-full border border-border px-4 text-sm hover:bg-surface-hover active:bg-surface-hover"
+            className="min-h-11 rounded-full border border-border px-4 text-body hover:bg-hover active:bg-selected"
           >
             取消
           </button>
         ) : (
           <Link
             href={cancelHref}
-            className="flex min-h-11 items-center rounded-full border border-border px-4 text-sm hover:bg-surface-hover active:bg-surface-hover"
+            className="flex min-h-11 items-center rounded-full border border-border px-4 text-body hover:bg-hover active:bg-selected"
           >
             取消
           </Link>

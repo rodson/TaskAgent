@@ -75,13 +75,15 @@ export function ReminderFields({
       aria-describedby={error ? errorId : undefined}
       className="flex flex-col gap-1 disabled:opacity-50"
     >
-      <legend className="pb-1 text-sm font-medium">提醒</legend>
-      {!enabled && <p className="text-sm text-muted">需先设置具体时刻（只设日期的任务不能提醒）</p>}
+      <legend className="pb-1 text-meta font-medium">提醒</legend>
+      {!enabled && (
+        <p className="text-meta text-muted">需先设置具体时刻（只设日期的任务不能提醒）</p>
+      )}
       <div className="flex flex-wrap gap-1.5">
         {REMIND_OPTIONS.map(([option, label]) => (
           <label
             key={option}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border px-3 text-sm has-[:checked]:border-foreground has-[:checked]:font-medium"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border-strong px-3 text-body has-[:checked]:border-foreground has-[:checked]:bg-selected has-[:checked]:font-medium"
           >
             <input
               type="radio"
@@ -105,11 +107,11 @@ export function ReminderFields({
           name="remindLocal"
           aria-label="自定义提醒时间"
           defaultValue={defaultLocal}
-          className="mt-1 min-h-11 rounded-xl border border-border bg-background px-3 text-base outline-none focus:border-foreground/40"
+          className="mt-1 min-h-11 rounded-[10px] border border-border-strong bg-background px-3 text-base outline-none focus:border-foreground"
         />
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-sm text-danger">
+        <p id={errorId} role="alert" className="text-meta text-danger">
           {error}
         </p>
       )}

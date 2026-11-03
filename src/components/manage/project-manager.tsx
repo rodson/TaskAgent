@@ -21,7 +21,7 @@ function ArchiveToggle({ project }: { project: Project }) {
       <button
         type="submit"
         aria-label={`${project.archived ? "取消归档" : "归档"}：${project.name}`}
-        className="min-h-11 rounded-full border border-border px-4 text-sm hover:bg-surface-hover active:bg-surface-hover"
+        className="min-h-11 rounded-full border border-border px-4 text-body hover:bg-hover active:bg-selected"
       >
         {project.archived ? "取消归档" : "归档"}
       </button>
@@ -39,7 +39,7 @@ export function ProjectManager({ projects }: { projects: Project[] }) {
         name: project.name,
         extra: (
           <>
-            {project.archived && <span className="text-sm text-muted">已归档</span>}
+            {project.archived && <span className="text-meta text-muted">已归档</span>}
             <ArchiveToggle project={project} />
           </>
         ),

@@ -31,7 +31,7 @@ test("shows missed reminders once when the app is opened again", async ({
 
   const again = await context.newPage();
   await again.goto("/");
-  const toast = again.getByRole("status").filter({ hasText: `⏰ ${title}` });
+  const toast = again.getByRole("status").filter({ hasText: `${title} · 截止` });
   await expect(toast).toBeVisible();
   await expect(toast).toHaveCount(1);
 

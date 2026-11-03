@@ -1,21 +1,23 @@
 "use client";
 
-import { Picker, optionClass } from "./picker";
+import { Picker, legendClass, optionClass } from "./picker";
 
 /** 项目单选；不列出归档项目（FR-011） */
 export function ProjectPicker({
   id,
   projects,
   defaultValue,
+  active,
 }: {
   id: string;
   projects: { id: string; name: string }[];
   defaultValue: string;
+  active: boolean;
 }) {
   return (
-    <Picker id={id} label="选择项目" icon="📁" active={!!defaultValue}>
+    <Picker id={id} label="选择项目" tooltip="项目" icon="folder" active={active}>
       <fieldset>
-        <legend className="px-3 py-2 text-xs text-muted">项目</legend>
+        <legend className={legendClass}>项目</legend>
         <label className={optionClass}>
           <input
             type="radio"
@@ -39,7 +41,7 @@ export function ProjectPicker({
           </label>
         ))}
         {projects.length === 0 && (
-          <p className="px-3 py-2 text-sm text-muted">
+          <p className="px-3 py-2 text-meta text-muted">
             还没有项目，可在
             <a href="/manage#projects" className="underline">
               管理

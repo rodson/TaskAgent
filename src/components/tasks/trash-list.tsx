@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 
 import { useHydrated } from "@/components/shell/use-hydrated";
 import { useOfflineGuard } from "@/components/shell/use-offline-guard";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Icon } from "@/components/ui/icon";
 import { purgeTask, restoreTask } from "@/features/tasks/actions";
 import type { TrashItem } from "@/features/tasks/queries";
 import type { FormState } from "@/lib/form";
@@ -12,7 +14,7 @@ import { ConfirmPanel } from "./confirm-panel";
 const initialState: FormState = {};
 
 const buttonClass =
-  "min-h-11 rounded-full border border-border px-4 text-sm hover:bg-surface-hover active:bg-surface-hover";
+  "flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-body hover:bg-hover active:bg-selected";
 
 function TrashRow({ item }: { item: TrashItem }) {
   const [state, formAction, pending] = useActionState(purgeTask, initialState);
@@ -22,14 +24,15 @@ function TrashRow({ item }: { item: TrashItem }) {
   const confirming = state.needsConfirm?.kind === "purge-task" && dismissed !== state;
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-border p-3">
+    <li className="flex flex-col gap-2 rounded-[14px] border border-border p-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
-          <p className="[overflow-wrap:anywhere] break-words">{item.title}</p>
-          <p className="text-sm text-muted">{item.daysLeft} 天后彻底删除</p>
+          <p className="text-body [overflow-wrap:anywhere] break-words">{item.title}</p>
+          <p className="text-meta text-muted">{item.daysLeft} 天后彻底删除</p>
         </div>
         <form action={restoreTask.bind(null, item.id)} onSubmit={guardOffline}>
           <button type="submit" aria-label={`恢复：${item.title}`} className={buttonClass}>
+            <Icon name="rotate-ccw" size="sm" />
             恢复
           </button>
         </form>
@@ -46,7 +49,7 @@ function TrashRow({ item }: { item: TrashItem }) {
         </form>
       </div>
       {state.formError && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-meta text-danger">
           {state.formError}
         </p>
       )}
@@ -63,7 +66,7 @@ function TrashRow({ item }: { item: TrashItem }) {
             <button
               type="submit"
               disabled={pending}
-              className="min-h-11 rounded-full bg-danger px-4 text-sm font-medium text-white active:opacity-80"
+              className="min-h-11 rounded-full bg-danger px-4 text-body font-medium text-danger-foreground active:opacity-80"
             >
               确认彻底删除
             </button>
@@ -76,7 +79,9 @@ function TrashRow({ item }: { item: TrashItem }) {
 
 export function TrashList({ items }: { items: TrashItem[] }) {
   if (items.length === 0) {
-    return <p className="py-16 text-center text-muted">回收站是空的。</p>;
+    return (
+      <EmptyState icon="trash-2" title="回收站是空的" description="删除的任务会在这里保留 30 天" />
+    );
   }
   return (
     <ul className="flex flex-col gap-2">

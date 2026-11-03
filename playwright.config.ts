@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
-const ISOLATED = /reminders-missed\.spec\.ts/;
+const ISOLATED = /(reminders-missed|trash-empty)\.spec\.ts/;
 const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({

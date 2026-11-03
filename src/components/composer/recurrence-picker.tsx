@@ -29,7 +29,8 @@ export function RecurrencePicker({
     <Picker
       id={`${idPrefix}-recurrence-picker`}
       label="设置重复"
-      icon="🔁"
+      tooltip="重复"
+      icon="repeat"
       active={active}
       disabled={!due}
       disabledReason="需先设置截止时间"

@@ -32,7 +32,7 @@ export default function ManagePage() {
       <TopBar title="管理" />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-2 pb-10">
         <section id="projects" aria-labelledby="projects-heading" className="flex flex-col gap-3">
-          <h2 id="projects-heading" className="text-base font-semibold">
+          <h2 id="projects-heading" className="text-title">
             项目
           </h2>
           <Suspense fallback={<TaskListSkeleton />}>
@@ -40,7 +40,7 @@ export default function ManagePage() {
           </Suspense>
         </section>
         <section id="tags" aria-labelledby="tags-heading" className="flex flex-col gap-3">
-          <h2 id="tags-heading" className="text-base font-semibold">
+          <h2 id="tags-heading" className="text-title">
             标签
           </h2>
           <Suspense fallback={<TaskListSkeleton />}>

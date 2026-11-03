@@ -2,10 +2,13 @@ import { Suspense } from "react";
 
 import { ComposerSkeleton } from "@/components/composer/composer";
 import { ComposerSlot } from "@/components/composer/composer-slot";
+import { NewTaskLink } from "@/components/shell/nav-link";
 import { TopBar } from "@/components/shell/top-bar";
+import { RememberListUrl } from "@/components/tasks/back-link";
+import { ActiveFilters } from "@/components/tasks/active-filters";
 import { FilterBar } from "@/components/tasks/filter-bar";
 import { SearchBox } from "@/components/tasks/search-box";
-import { TaskList, TaskListSkeleton } from "@/components/tasks/task-list";
+import { TaskList, TaskListSkeleton, type ListView } from "@/components/tasks/task-list";
 import { UndoBanner } from "@/components/tasks/undo-banner";
 import { getProjectSummary } from "@/features/projects/queries";
 import { listTags } from "@/features/tags/queries";
@@ -20,6 +23,17 @@ async function viewTitle(query: ListQuery) {
   return { title: "全部任务" };
 }
 
+/** 已延期视图 = 侧栏“已延期”入口（只有状态“已延期”这一个条件） */
+function listView(query: ListQuery): ListView {
+  if (query.project) return "project";
+  const onlyOverdue =
+    query.status.length === 1 &&
+    query.status[0] === "overdue" &&
+    query.tag.length === 0 &&
+    query.priority.length === 0;
+  return onlyOverdue ? "overdue" : "all";
+}
+
 async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   const params = await searchParams;
   const query = listQuerySchema.parse(params);
@@ -27,21 +41,30 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
 
   return (
     <>
-      <TopBar title={title}>
-        <FilterBar query={query} tags={tags} />
-      </TopBar>
+      <TopBar
+        title={title}
+        subtitle={
+          project && (
+            <>
+              已完成 {project.done} / 共 {project.total}
+              {project.archived && " · 已归档"}
+            </>
+          )
+        }
+        actions={<NewTaskLink />}
+      />
+      <RememberListUrl />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-2 px-2 pt-1">
-        <div className="px-1">
-          <SearchBox query={query} autoFocus={params.focus === "search"} />
+        {/* 列表工具栏：唯一的搜索框 + 筛选 + 排序（002 research R6） */}
+        <div className="flex items-center gap-2 px-1">
+          <div className="min-w-0 flex-1">
+            <SearchBox query={query} autoFocus={params.focus === "search"} />
+          </div>
+          <FilterBar query={query} tags={tags} />
         </div>
-        {project && (
-          <p className="px-3 text-sm text-muted">
-            已完成 {project.done} / 共 {project.total}
-            {project.archived && " · 已归档"}
-          </p>
-        )}
+        <ActiveFilters query={query} tags={tags} />
         {typeof params.undo === "string" && <UndoBanner id={params.undo} />}
-        <TaskList query={query} />
+        <TaskList query={query} view={listView(query)} />
       </main>
     </>
   );
@@ -52,7 +75,11 @@ function HomeSkeleton() {
     <>
       <TopBar title="全部任务" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-2 pt-1">
-        <div className="mx-1 h-11 rounded-full border border-border" />
+        <div className="flex gap-2 px-1">
+          <div className="h-11 flex-1 rounded-full bg-selected" />
+          <div className="h-11 w-11 rounded-full bg-selected sm:w-20" />
+          <div className="h-11 w-11 rounded-full bg-selected sm:w-28" />
+        </div>
         <TaskListSkeleton />
       </main>
     </>

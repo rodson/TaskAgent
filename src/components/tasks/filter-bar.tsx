@@ -4,22 +4,27 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 
-import { optionClass } from "@/components/composer/picker";
-import { activeFilterCount, listHref } from "@/features/tasks/list-url";
-import type { ListQuery, Sort } from "@/features/tasks/validation";
+import { legendClass, optionClass, popoverClass } from "@/components/composer/picker";
+import { Icon } from "@/components/ui/icon";
+import { anchorStyles, useClosePopoverOnHide } from "@/components/ui/popover";
+import {
+  activeFilterCount,
+  clearFiltersHref,
+  listHref,
+  PRIORITY_FILTER_LABELS,
+  STATUS_FILTER_LABELS,
+} from "@/features/tasks/list-url";
+import {
+  DISPLAY_STATUSES,
+  PRIORITIES,
+  type ListQuery,
+  type Sort,
+} from "@/features/tasks/validation";
 
-const PRIORITY_OPTIONS = [
-  ["high", "高"],
-  ["medium", "中"],
-  ["low", "低"],
-] as const;
-
-const STATUS_OPTIONS = [
-  ["todo", "待办"],
-  ["in_progress", "进行中"],
-  ["overdue", "已延期"],
-  ["done", "已完成"],
-] as const;
+const PRIORITY_OPTIONS = PRIORITIES.map((value) => [value, PRIORITY_FILTER_LABELS[value]] as const);
+const STATUS_OPTIONS = DISPLAY_STATUSES.map(
+  (value) => [value, STATUS_FILTER_LABELS[value]] as const,
+);
 
 export const SORT_LABELS: Record<Sort, string> = {
   due: "截止时间",
@@ -27,15 +32,15 @@ export const SORT_LABELS: Record<Sort, string> = {
   created: "创建时间",
 };
 
+/** 列表工具栏中的胶囊按钮；生效/展开时用选中底色（002 FR-009、FR-011） */
 const toolButton =
-  "flex min-h-11 min-w-11 shrink-0 justify-center items-center gap-1 rounded-full px-3 text-sm text-muted hover:bg-surface-hover active:bg-surface-hover aria-expanded:text-foreground";
-const panelClass =
-  "menu-popover m-auto max-h-[80dvh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-border bg-surface p-2 text-foreground shadow-lg";
+  "flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border px-3 text-body hover:bg-hover active:bg-selected aria-expanded:bg-selected";
+const panelClass = `${popoverClass} popover-end [--popover-width:20rem]`;
 
 function Group({ legend, children }: { legend: string; children: React.ReactNode }) {
   return (
     <fieldset className="border-b border-border py-1 last:border-0">
-      <legend className="px-3 pt-2 pb-1 text-xs text-muted">{legend}</legend>
+      <legend className={legendClass}>{legend}</legend>
       {children}
     </fieldset>
   );
@@ -59,6 +64,10 @@ export function FilterBar({
   const filterId = `${uid}-filter`;
   const sortId = `${uid}-sort`;
   const count = activeFilterCount(query);
+  const filterAnchor = anchorStyles(filterId);
+  const sortAnchor = anchorStyles(sortId);
+  useClosePopoverOnHide(filterId);
+  useClosePopoverOnHide(sortId);
   const queryKey = listHref(query);
 
   // 复选框是非受控的（无 JS 也能用）；地址被其他入口改变（如“清除筛选”）时，同步勾选状态
@@ -78,11 +87,35 @@ export function FilterBar({
 
   return (
     <>
-      <button type="button" popoverTarget={filterId} className={toolButton}>
-        <span aria-hidden>⚲</span>
-        {count > 0 ? `筛选（${count}）` : "筛选"}
+      {/*
+        窄屏只显示图标与数字。可访问名称为“筛选”或“筛选（N）”，放在一个读屏专用片段里，
+        不用 aria-label，避免与可见文字不一致（axe label-content-name-mismatch）
+      */}
+      <button
+        type="button"
+        popoverTarget={filterId}
+        style={filterAnchor.trigger}
+        data-tooltip="筛选"
+        className={`${toolButton} ${count > 0 ? "border-transparent bg-selected font-medium" : ""}`}
+      >
+        <Icon name="list-filter" size="sm" />
+        <span className="sr-only">{count > 0 ? `筛选（${count}）` : "筛选"}</span>
+        <span aria-hidden className="max-sm:hidden">
+          筛选
+        </span>
+        {count > 0 && (
+          <span aria-hidden className="tabular-nums">
+            {count}
+          </span>
+        )}
       </button>
-      <div id={filterId} popover="auto" aria-label="筛选" className={panelClass}>
+      <div
+        id={filterId}
+        popover="auto"
+        aria-label="筛选"
+        style={filterAnchor.popover}
+        className={panelClass}
+      >
         <form
           ref={formRef}
           method="get"
@@ -146,14 +179,14 @@ export function FilterBar({
           <div className="flex gap-2 pt-2">
             <button
               type="submit"
-              className="min-h-11 flex-1 rounded-full bg-primary text-sm font-medium text-primary-foreground"
+              className="min-h-11 flex-1 rounded-full bg-primary text-body font-medium text-primary-foreground active:opacity-80"
             >
               应用
             </button>
             <Link
-              href={listHref({ q: query.q, project: query.project, sort: query.sort })}
+              href={clearFiltersHref(query)}
               onClick={() => document.getElementById(filterId)?.hidePopover()}
-              className="flex min-h-11 flex-1 items-center justify-center rounded-full border border-border text-sm"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-full border border-border text-body hover:bg-hover active:bg-selected"
             >
               清除筛选
             </Link>
@@ -164,24 +197,32 @@ export function FilterBar({
       <button
         type="button"
         popoverTarget={sortId}
+        style={sortAnchor.trigger}
         aria-label={`排序：${SORT_LABELS[query.sort]}`}
+        data-tooltip="排序"
         className={toolButton}
       >
-        <span aria-hidden>⇅</span>
-        <span className="hidden sm:inline">{SORT_LABELS[query.sort]}</span>
+        <Icon name="arrow-up-down" size="sm" />
+        <span className="max-sm:hidden">{SORT_LABELS[query.sort]}</span>
       </button>
-      <div id={sortId} popover="auto" aria-label="排序" className={`${panelClass} w-56`}>
-        <p className="px-3 py-2 text-xs text-muted">排序方式</p>
+      <div
+        id={sortId}
+        popover="auto"
+        aria-label="排序"
+        style={sortAnchor.popover}
+        className={`${popoverClass} popover-end [--popover-width:14rem]`}
+      >
+        <p className={legendClass}>排序方式</p>
         {(Object.keys(SORT_LABELS) as Sort[]).map((sort) => (
           <Link
             key={sort}
             href={listHref({ ...query, sort })}
             aria-current={sort === query.sort ? "true" : undefined}
             onClick={() => document.getElementById(sortId)?.hidePopover()}
-            className="flex min-h-11 items-center justify-between rounded-lg px-3 text-sm hover:bg-surface-hover aria-[current]:font-medium"
+            className="flex min-h-11 items-center justify-between rounded-[10px] px-3 text-body hover:bg-hover active:bg-selected aria-[current]:font-medium"
           >
             {SORT_LABELS[sort]}
-            {sort === query.sort && <span aria-hidden>✓</span>}
+            {sort === query.sort && <Icon name="check" size="sm" />}
           </Link>
         ))}
       </div>

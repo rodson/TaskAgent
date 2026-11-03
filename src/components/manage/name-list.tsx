@@ -26,14 +26,14 @@ export type NameListProps = {
 };
 
 const inputClass =
-  "min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-base outline-none focus:border-foreground/40";
+  "min-h-11 min-w-0 flex-1 rounded-[10px] border border-border-strong bg-surface px-3 text-base outline-none focus:border-foreground";
 const buttonClass =
-  "min-h-11 shrink-0 rounded-full border border-border px-4 text-sm hover:bg-surface-hover active:bg-surface-hover disabled:opacity-40";
+  "min-h-11 shrink-0 rounded-full border border-border px-4 text-body hover:bg-hover active:bg-selected disabled:opacity-40";
 
 function ErrorText({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="text-sm text-danger">
+    <p id={id} role="alert" className="text-meta text-danger">
       {message}
     </p>
   );
@@ -94,7 +94,7 @@ function ItemRow({
   }, [renameState]);
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-border p-3">
+    <li className="flex flex-col gap-2 rounded-[14px] border border-border p-3">
       <form action={renameFormAction} onSubmit={guardOffline} className="flex flex-wrap gap-2">
         <input type="hidden" name="id" value={item.id} />
         <label htmlFor={inputId} className="sr-only">
@@ -120,7 +120,7 @@ function ItemRow({
         </button>
       </form>
       <ErrorText id={`${inputId}-error`} message={renameError} />
-      <p ref={savedRef} tabIndex={-1} role="status" className="text-sm text-muted empty:hidden">
+      <p ref={savedRef} tabIndex={-1} role="status" className="text-meta text-muted empty:hidden">
         {renameState.ok ? "已保存" : ""}
       </p>
       <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +151,7 @@ function ItemRow({
             <button
               type="submit"
               disabled={deleting}
-              className="min-h-11 rounded-full bg-danger px-4 text-sm font-medium text-white active:opacity-80"
+              className="min-h-11 rounded-full bg-danger px-4 text-body font-medium text-danger-foreground active:opacity-80"
             >
               确认删除
             </button>
@@ -167,7 +167,7 @@ export function NameList(props: NameListProps) {
     <div className="flex flex-col gap-3">
       <CreateForm {...props} />
       {props.items.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted">还没有{props.noun}。</p>
+        <p className="py-4 text-center text-meta text-muted">还没有{props.noun}。</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {props.items.map((item) => (

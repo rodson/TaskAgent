@@ -1,31 +1,49 @@
 @import "tailwindcss";
 
-/* 类 ChatGPT 的中性灰阶配色（research R1）；彩色只用于“危险/已延期”，且始终配文字或图标 */
+/*
+ * 中性黑白灰设计 token（specs/002-visual-redesign/data-model.md §1）。
+ * 彩色只有 --danger（已延期、删除、错误），且始终配文字或图标；对比度由 tokens.test.ts 守护。
+ * 悬停/选中用半透明叠加层，在背景、侧栏、弹层任何表面上都可见。
+ */
 :root {
   --background: #ffffff;
-  --foreground: #0d0d0d;
   --sidebar: #f9f9f9;
   --surface: #ffffff;
-  --surface-hover: #ececec;
-  --border: #e5e5e5;
+  --foreground: #0d0d0d;
   --muted: #5d5d5d;
+  /* 装饰性分隔线；控件自身的边界用 --border-strong（≥ 3:1） */
+  --border: #e5e5e5;
+  --border-strong: #8f8f8f;
+  --hover: rgb(0 0 0 / 5%);
+  --selected: rgb(0 0 0 / 8%);
   --primary: #0d0d0d;
   --primary-foreground: #ffffff;
   --danger: #d92d20;
+  --danger-foreground: #ffffff;
+  --tooltip: #0d0d0d;
+  --tooltip-foreground: #ffffff;
+  --ring: color-mix(in srgb, var(--foreground) 40%, transparent);
+  --popover-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #212121;
+    --sidebar: #181818;
+    --surface: #2f2f2f;
     --foreground: #ececec;
-    --sidebar: #171717;
-    --surface: #303030;
-    --surface-hover: #2f2f2f;
-    --border: #3a3a3a;
     --muted: #b4b4b4;
+    --border: #3a3a3a;
+    --border-strong: #8a8a8a;
+    --hover: rgb(255 255 255 / 7%);
+    --selected: rgb(255 255 255 / 10%);
     --primary: #ffffff;
     --primary-foreground: #0d0d0d;
     --danger: #f97066;
+    --danger-foreground: #0d0d0d;
+    --tooltip: #0d0d0d;
+    --tooltip-foreground: #ffffff;
+    --popover-shadow: 0 8px 24px rgb(0 0 0 / 40%);
   }
 }
 
@@ -34,12 +52,30 @@
   --color-foreground: var(--foreground);
   --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
-  --color-surface-hover: var(--surface-hover);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
   --color-muted: var(--muted);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-tooltip: var(--tooltip);
+  --color-tooltip-foreground: var(--tooltip-foreground);
+  --color-ring: var(--ring);
+  --shadow-popover: var(--popover-shadow);
+  /* 字号层级：页面标题 / 正文 / 次要信息 / 分组标题（输入框另用 text-base 16px） */
+  --text-title: 1rem;
+  --text-title--line-height: 1.5rem;
+  --text-title--font-weight: 600;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-label--font-weight: 500;
   /* Geist 不含中文字形，回退到各平台系统中文字体 */
   --font-sans:
     var(--font-geist-sans), -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
@@ -61,6 +97,12 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* 复选框、单选框跟随主色，不使用浏览器默认的蓝色（FR-004） */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--primary);
+}
+
 button,
 summary {
   cursor: pointer;
@@ -69,7 +111,7 @@ summary {
 
 /* 焦点可见（键盘操作，宪章 IV） */
 :where(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--foreground) 40%, transparent);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -122,22 +164,165 @@ summary {
   }
 }
 
-/* ── 通用弹出层（菜单、筛选等）：轻微淡入 ───────────────────────────────── */
+/*
+ * ── 通用弹出层（菜单、选择面板、筛选，002 research R5）──────────────────────
+ * 手机（<640px）：从底部滑出的面板，拇指可达，点遮罩关闭；
+ * 桌面：锚定在触发按钮旁的浮层（CSS 锚定定位；不支持时回退为居中浮层）。
+ * 宽度用 --popover-width 设置（默认 18rem）。
+ */
 .menu-popover {
-  opacity: 0;
-  transition:
-    opacity 150ms ease-out,
-    overlay 150ms allow-discrete,
-    display 150ms allow-discrete;
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  border-radius: 20px 20px 0 0;
+  padding: 0.5rem 0.5rem max(1rem, env(safe-area-inset-bottom));
 }
 
-.menu-popover:popover-open {
+/* 拖拽指示条（纯装饰） */
+.menu-popover::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 0.5rem;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.menu-popover::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+@media (max-width: 639.98px) {
+  .menu-popover {
+    transform: translateY(100%);
+    transition:
+      transform 200ms ease-out,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+
+  .menu-popover:popover-open {
+    transform: translateY(0);
+  }
+
+  @starting-style {
+    .menu-popover:popover-open {
+      transform: translateY(100%);
+    }
+  }
+}
+
+@media (min-width: 640px) {
+  .menu-popover {
+    inset: 0;
+    margin: auto;
+    width: var(--popover-width, 18rem);
+    max-width: calc(100vw - 2rem);
+    height: fit-content;
+    max-height: 80dvh;
+    border-radius: 16px;
+    padding: 0.5rem;
+    opacity: 0;
+    transition:
+      opacity 150ms ease-out,
+      overlay 150ms allow-discrete,
+      display 150ms allow-discrete;
+  }
+
+  .menu-popover:popover-open {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .menu-popover:popover-open {
+      opacity: 0;
+    }
+  }
+
+  .menu-popover::before {
+    display: none;
+  }
+
+  .menu-popover::backdrop {
+    background: transparent;
+  }
+
+  @supports (position-area: bottom) {
+    .menu-popover {
+      inset: auto;
+      margin: 6px 0;
+      position-area: bottom span-right;
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline;
+    }
+
+    /* 位于右侧的按钮（筛选、排序、任务菜单）：弹层与按钮右边缘对齐 */
+    .menu-popover.popover-end {
+      position-area: bottom span-left;
+    }
+  }
+}
+
+/* ── 文字提示（TooltipLayer，002 research R4）：单例，由脚本定位 ────────────── */
+.tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--tooltip);
+  color: var(--tooltip-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 120ms ease-out,
+    overlay 120ms allow-discrete,
+    display 120ms allow-discrete;
+}
+
+.tooltip:popover-open {
   opacity: 1;
 }
 
 @starting-style {
-  .menu-popover:popover-open {
+  .tooltip:popover-open {
     opacity: 0;
+  }
+}
+
+/* ── 提示条淡入、勾选绘制（002 research R10/R13；减少动态效果时由下方规则关闭）──── */
+.toast-enter {
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+@starting-style {
+  .toast-enter {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.check-draw path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: check-draw 150ms ease-out forwards;
+}
+
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
   }
 }
 

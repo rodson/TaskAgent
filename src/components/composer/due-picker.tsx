@@ -20,7 +20,13 @@ export function DuePicker({
   ref?: Ref<DueFieldsHandle>;
 }) {
   return (
-    <Picker id={`${idPrefix}-due-picker`} label="设置截止时间" icon="📅" active={active}>
+    <Picker
+      id={`${idPrefix}-due-picker`}
+      label="设置截止时间"
+      tooltip="截止时间"
+      icon="calendar"
+      active={active}
+    >
       <div className="px-1 pb-1">
         <DueFields
           ref={ref}

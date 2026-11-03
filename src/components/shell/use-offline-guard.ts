@@ -31,7 +31,12 @@ export function useOfflineGuard() {
     (event: React.FormEvent<HTMLFormElement>) => {
       if (navigator.onLine) return true;
       event.preventDefault();
-      showToast({ tone: "alert", message: "网络不可用，未保存", durationMs: 5000 });
+      showToast({
+        tone: "alert",
+        icon: "wifi-off",
+        message: "网络不可用，未保存",
+        durationMs: 5000,
+      });
       return false;
     },
     [showToast],
