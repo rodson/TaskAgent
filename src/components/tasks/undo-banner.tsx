@@ -12,13 +12,13 @@ export async function UndoBanner({ id }: { id: string }) {
   return (
     <div
       role="status"
-      className="mb-2 flex items-center gap-2 rounded-xl border border-border bg-surface py-1 pr-1 pl-4"
+      className="mb-2 flex items-center gap-2 rounded-[14px] border border-border bg-surface py-1 pr-1 pl-4"
     >
-      <p className="min-w-0 flex-1 truncate text-sm">已删除「{task.title}」</p>
+      <p className="min-w-0 flex-1 truncate text-body">已删除「{task.title}」</p>
       <form action={restoreTask.bind(null, task.id)}>
         <button
           type="submit"
-          className="min-h-11 rounded-full px-4 text-sm font-medium hover:bg-surface-hover active:bg-surface-hover"
+          className="min-h-11 rounded-full px-4 text-body font-medium hover:bg-hover active:bg-selected"
         >
           撤销
         </button>

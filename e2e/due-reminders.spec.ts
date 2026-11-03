@@ -35,7 +35,7 @@ test("shows a reminder in the app when it is due", async ({ page }, testInfo) =>
   const title = uniqueTitle(testInfo, "remind");
   await composerInput(page).fill(title);
   await setComposerDue(page, "3分钟后");
-  await expect(preview(page)).toContainText("→");
+  await expect(preview(page)).toContainText("截止：");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "设置提醒" }).click();
   await page.getByRole("radio", { name: "准时" }).check();
@@ -43,7 +43,7 @@ test("shows a reminder in the app when it is due", async ({ page }, testInfo) =>
   await page.getByRole("button", { name: "添加任务" }).click();
   await expect(taskRow(page, title)).toBeVisible();
 
-  const toast = page.getByRole("status").filter({ hasText: `⏰ ${title}` });
+  const toast = page.getByRole("status").filter({ hasText: `${title} · 截止` });
   await expect(toast).toHaveCount(0);
   await page.clock.fastForward("03:05");
   await expect(toast).toBeVisible();

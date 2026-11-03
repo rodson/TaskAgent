@@ -6,7 +6,7 @@ import { useHydrated } from "@/components/shell/use-hydrated";
 import { createTag } from "@/features/tags/actions";
 import { TAG_NAME_MAX } from "@/features/tags/validation";
 import { TASK_TAGS_MAX } from "@/features/tasks/validation";
-import { Picker, optionClass } from "./picker";
+import { Picker, legendClass, optionClass } from "./picker";
 
 /**
  * 标签多选（FR-010），可就地新建标签（需 JS；无 JS 时引导到管理页）。
@@ -16,11 +16,13 @@ export function TagPicker({
   id,
   tags,
   defaultValue,
+  active,
   onCreated,
 }: {
   id: string;
   tags: { id: string; name: string }[];
   defaultValue: string[];
+  active: boolean;
   onCreated?: (tagId: string) => void;
 }) {
   const hydrated = useHydrated();
@@ -44,9 +46,9 @@ export function TagPicker({
   }
 
   return (
-    <Picker id={id} label="选择标签" icon="#" active={defaultValue.length > 0}>
+    <Picker id={id} label="选择标签" tooltip="标签" icon="hash" active={active}>
       <fieldset>
-        <legend className="px-3 py-2 text-xs text-muted">标签（最多 {TASK_TAGS_MAX} 个）</legend>
+        <legend className={legendClass}>标签（最多 {TASK_TAGS_MAX} 个）</legend>
         {tags.map((tag) => (
           <label key={tag.id} className={optionClass}>
             <input
@@ -76,13 +78,13 @@ export function TagPicker({
                 e.preventDefault();
                 if (name.trim()) create();
               }}
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-base outline-none"
+              className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-border-strong bg-background px-3 text-base outline-none focus:border-foreground"
             />
             <button
               type="button"
               onClick={create}
               disabled={pending || !name.trim()}
-              className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium hover:bg-surface-hover disabled:opacity-40"
+              className="min-h-11 shrink-0 rounded-[10px] px-3 text-body font-medium hover:bg-hover active:bg-selected disabled:opacity-40"
             >
               添加
             </button>

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 
+import { Icon } from "@/components/ui/icon";
 import { listHref } from "@/features/tasks/list-url";
 import { SEARCH_MAX, type ListQuery } from "@/features/tasks/validation";
 
@@ -49,12 +50,11 @@ export function SearchBox({ query, autoFocus }: { query: ListQuery; autoFocus?: 
         <input key={s} type="hidden" name="status" value={s} />
       ))}
       {query.sort !== "due" && <input type="hidden" name="sort" value={query.sort} />}
-      <span
-        aria-hidden
+      <Icon
+        name="search"
+        size="sm"
         className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
-      >
-        ⌕
-      </span>
+      />
       <input
         ref={inputRef}
         id={inputId}
@@ -75,7 +75,7 @@ export function SearchBox({ query, autoFocus }: { query: ListQuery; autoFocus?: 
         onChange={(event) => {
           if (!composing.current) schedule(event.currentTarget.value);
         }}
-        className="min-h-11 w-full rounded-full border border-border bg-surface pr-4 pl-10 text-base outline-none focus:border-foreground/40"
+        className="min-h-11 w-full rounded-full border border-transparent bg-selected pr-4 pl-10 text-base outline-none placeholder:text-muted focus:border-border-strong focus:bg-surface"
       />
     </form>
   );

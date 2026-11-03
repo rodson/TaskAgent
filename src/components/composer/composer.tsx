@@ -13,6 +13,7 @@ import {
   type RemindValue,
 } from "@/components/schedule/reminder-fields";
 import { browserTimeZone, formatDue } from "@/features/tasks/time";
+import { Icon } from "@/components/ui/icon";
 import { Chip } from "./chip";
 import {
   describeValue,
@@ -150,28 +151,54 @@ export function Composer({
   const projectName = projects.find((p) => p.id === selection.projectId)?.name;
   const chips = [
     due && (
-      <Chip key="due" clearLabel="清除截止时间" onClear={() => dueRef.current?.clear()}>
-        📅 {formatDue(due.at, due.hasTime, new Date(), browserTimeZone())}
+      <Chip
+        key="due"
+        icon="calendar"
+        clearLabel="清除截止时间"
+        onClear={() => dueRef.current?.clear()}
+      >
+        {formatDue(due.at, due.hasTime, new Date(), browserTimeZone())}
       </Chip>
     ),
     repeat && (
-      <Chip key="repeat" clearLabel="清除重复" onClear={() => repeatRef.current?.clear()}>
-        🔁 {repeat}
+      <Chip
+        key="repeat"
+        icon="repeat"
+        clearLabel="清除重复"
+        onClear={() => repeatRef.current?.clear()}
+      >
+        {repeat}
       </Chip>
     ),
     remind && (
-      <Chip key="remind" clearLabel="清除提醒" onClear={() => remindRef.current?.clear()}>
-        🔔 {remindLabelOf(remind)}
+      <Chip
+        key="remind"
+        icon="bell"
+        clearLabel="清除提醒"
+        onClear={() => remindRef.current?.clear()}
+      >
+        {remindLabelOf(remind)}
       </Chip>
     ),
     selection.priority !== "low" && (
-      <Chip key="priority" clearLabel="清除优先级" onClear={() => clear("priority", "", "low")}>
-        ⚑ {PRIORITY_LABELS[selection.priority as keyof typeof PRIORITY_LABELS]}
+      <Chip
+        key="priority"
+        icon="flag"
+        filled={selection.priority === "high"}
+        clearLabel="清除优先级"
+        onClear={() => clear("priority", "", "low")}
+      >
+        {PRIORITY_LABELS[selection.priority as keyof typeof PRIORITY_LABELS]}
       </Chip>
     ),
     projectName && (
-      <Chip key="project" clearLabel="清除项目" onClear={() => clear("projectId", "", "")}>
-        📁 {projectName}
+      <Chip
+        key="project"
+        icon="folder"
+        clearLabel="清除项目"
+        onClear={() => clear("projectId", "", "")}
+      >
+        {projectName}
       </Chip>
     ),
     ...selection.tagIds.map(
@@ -179,10 +206,11 @@ export function Composer({
         tagNames.has(id) && (
           <Chip
             key={`tag-${id}`}
+            icon="hash"
             clearLabel={`清除标签：${tagNames.get(id)}`}
             onClear={() => clear("tagIds", id)}
           >
-            # {tagNames.get(id)}
+            {tagNames.get(id)}
           </Chip>
         ),
     ),
@@ -200,7 +228,7 @@ export function Composer({
         onChange={refreshSelection}
         // React 在 action 完成后会重置表单；reset 事件先于字段复位触发，下一轮再读取
         onReset={() => setTimeout(refreshSelection)}
-        className="mx-auto flex w-full max-w-3xl flex-col rounded-[28px] border border-border bg-surface px-2 pt-2 pb-1.5 shadow-[0_2px_12px_rgb(0_0_0/0.08)]"
+        className="mx-auto flex w-full max-w-3xl flex-col rounded-[28px] border border-border bg-surface px-2 pt-2 pb-1.5 shadow-[0_2px_12px_rgb(0_0_0/0.06)]"
       >
         {/* 请求 id 即新任务 id，由服务端生成，重复提交不会重复创建（FR-033） */}
         <input type="hidden" name="requestId" defaultValue={state.requestId ?? initialRequestId} />
@@ -258,35 +286,33 @@ export function Composer({
               defaultValue={(values.remindOffsetMin ?? "") as RemindValue}
               onChange={setRemind}
             />
-            <PriorityPicker id={`${uid}-priority`} defaultValue={values.priority ?? "low"} />
+            <PriorityPicker
+              id={`${uid}-priority`}
+              defaultValue={values.priority ?? "low"}
+              active={selection.priority !== "low"}
+            />
             <TagPicker
               id={`${uid}-tags`}
               tags={tags}
               defaultValue={values.tagIds ?? []}
+              active={selection.tagIds.length > 0}
               onCreated={setPendingTagId}
             />
             <ProjectPicker
               id={`${uid}-project`}
               projects={projects}
               defaultValue={values.projectId ?? ""}
+              active={!!projectName}
             />
           </div>
           <button
             type="submit"
             aria-label="添加任务"
+            data-tooltip="添加任务"
             disabled={pending}
             className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground active:opacity-80 disabled:opacity-40"
           >
-            <svg
-              aria-hidden
-              viewBox="0 0 24 24"
-              className="size-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-            >
-              <path d="M12 19V5M5 12l7-7 7 7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <Icon name="arrow-up" />
           </button>
         </div>
       </form>

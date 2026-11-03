@@ -36,14 +36,14 @@ const initialState: UpdateTaskState = {};
 const initialButtonState: FormState = {};
 
 const fieldClass =
-  "w-full rounded-xl border border-border bg-surface px-4 text-base outline-none focus:border-foreground/40";
+  "w-full rounded-[10px] border border-border-strong bg-surface px-4 text-base outline-none focus:border-foreground";
 const buttonClass =
-  "min-h-11 rounded-full border border-border px-4 text-sm hover:bg-surface-hover active:bg-surface-hover";
+  "min-h-11 rounded-full border border-border px-4 text-body hover:bg-hover active:bg-selected";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="text-sm text-danger">
+    <p id={id} role="alert" className="text-meta text-danger">
       {message}
     </p>
   );
@@ -65,12 +65,12 @@ export type DetailOptions = {
 };
 
 const choiceClass =
-  "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border px-4 text-sm has-[:checked]:border-foreground has-[:checked]:font-medium has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border-strong px-4 text-body has-[:checked]:border-foreground has-[:checked]:bg-selected has-[:checked]:font-medium has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
 
 function Choices({ legend, children }: { legend: string; children: React.ReactNode }) {
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="pb-1.5 text-sm font-medium">{legend}</legend>
+      <legend className="pb-1.5 text-meta font-medium">{legend}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
   );
@@ -137,7 +137,7 @@ function EditForm({ task, options }: { task: TaskDetail; options: DetailOptions 
     >
       <input type="hidden" name="id" defaultValue={task.id} />
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${uid}-title`} className="text-sm font-medium">
+        <label htmlFor={`${uid}-title`} className="text-meta font-medium">
           标题
         </label>
         <input
@@ -154,7 +154,7 @@ function EditForm({ task, options }: { task: TaskDetail; options: DetailOptions 
         <FieldError id={`${uid}-title-error`} message={titleError} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${uid}-notes`} className="text-sm font-medium">
+        <label htmlFor={`${uid}-notes`} className="text-meta font-medium">
           备注
         </label>
         <textarea
@@ -246,11 +246,11 @@ function EditForm({ task, options }: { task: TaskDetail; options: DetailOptions 
           </label>
         ))}
         {completed && (
-          <p className="w-full text-sm text-muted">任务已完成，撤销完成后才能修改状态。</p>
+          <p className="w-full text-meta text-muted">任务已完成，撤销完成后才能修改状态。</p>
         )}
       </Choices>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${uid}-project`} className="text-sm font-medium">
+        <label htmlFor={`${uid}-project`} className="text-meta font-medium">
           项目
         </label>
         <select
@@ -280,7 +280,7 @@ function EditForm({ task, options }: { task: TaskDetail; options: DetailOptions 
             {tag.name}
           </label>
         ))}
-        {options.tags.length === 0 && <p className="text-sm text-muted">还没有标签。</p>}
+        {options.tags.length === 0 && <p className="text-meta text-muted">还没有标签。</p>}
       </Choices>
       <FieldError id={`${uid}-tags-error`} message={state.fieldErrors?.tagIds?.[0]} />
       <FieldError id={`${uid}-form-error`} message={state.formError} />
@@ -304,11 +304,11 @@ function EditForm({ task, options }: { task: TaskDetail; options: DetailOptions 
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground active:opacity-80 disabled:opacity-40"
+          className="min-h-11 rounded-full bg-primary px-6 text-body font-medium text-primary-foreground active:opacity-80 disabled:opacity-40"
         >
           保存
         </button>
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className="text-meta text-muted">
           {status}
         </p>
       </div>

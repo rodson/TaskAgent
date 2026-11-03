@@ -12,4 +12,6 @@
   - 未缓存的数据读取必须放在 `<Suspense>` 内，否则构建报 blocking-route
   - 每个 Server Action 都要校验输入（Zod），接入登录后还要校验会话与资源归属
   - 移动端优先：触控目标 ≥ 44px（`min-h-11` / `size-11`），输入框字号 ≥ 16px，使用 `env(safe-area-inset-*)`
+  - 图标只用 `src/components/ui/icon.tsx` 的 `<Icon>`，禁止用表情或 Unicode 符号字符作图标（`src/components/glyph-audit.test.ts` 守护）
+  - 颜色、字号、圆角只用 `globals.css` 的语义 token（`bg-hover`、`bg-selected`、`border-border-strong`、`text-body`、`text-meta` 等，见 `specs/002-visual-redesign/data-model.md`）；对比度由 `src/app/tokens.test.ts` 守护
 - 提交前：`pnpm check`（lint + typecheck + 单测）；涉及 UI 时跑 `pnpm test:e2e`（含桌面与移动端视口）

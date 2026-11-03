@@ -7,6 +7,7 @@ import { OfflineBanner } from "@/components/shell/offline-banner";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TimezoneSync } from "@/components/shell/timezone-sync";
 import { ToastProvider } from "@/components/shell/toast-region";
+import { TooltipLayer } from "@/components/ui/tooltip-layer";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </div>
           <TimezoneSync />
+          <TooltipLayer />
           <Suspense fallback={null}>
             <ReminderFeed />
           </Suspense>

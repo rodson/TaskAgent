@@ -32,7 +32,7 @@ const WEEKDAY_OPTIONS = [
 ] as const;
 
 const chipClass =
-  "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border px-3 text-sm has-[:checked]:border-foreground has-[:checked]:font-medium";
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border-strong px-3 text-body has-[:checked]:border-foreground has-[:checked]:bg-selected has-[:checked]:font-medium";
 
 /** 用于 chip 的规则描述；未选择重复或缺少星期 / 日期时为 null */
 export function describeValue(value: RecurrenceValue): string | null {
@@ -128,8 +128,8 @@ export function RecurrenceFields({
       aria-describedby={error ? errorId : undefined}
       className="flex flex-col gap-2 disabled:opacity-50"
     >
-      <legend className="pb-1 text-sm font-medium">重复</legend>
-      {!enabled && <p className="text-sm text-muted">需先设置截止时间</p>}
+      <legend className="pb-1 text-meta font-medium">重复</legend>
+      {!enabled && <p className="text-meta text-muted">需先设置截止时间</p>}
       <div className="flex flex-wrap gap-1.5">
         {FREQUENCY_OPTIONS.map(([option, label]) => (
           <label key={option} className={chipClass}>
@@ -147,7 +147,7 @@ export function RecurrenceFields({
       </div>
       {showWeekdays && (
         <fieldset className="flex flex-col gap-1">
-          <legend className="pb-1 text-xs text-muted">每周的哪几天</legend>
+          <legend className="pb-1 text-label text-muted">每周的哪几天</legend>
           <div className="flex flex-wrap gap-1.5">
             {WEEKDAY_OPTIONS.map(([day, label]) => (
               <label key={day} className={chipClass}>
@@ -165,13 +165,13 @@ export function RecurrenceFields({
         </fieldset>
       )}
       {showMonthDay && (
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-body">
           每月
           <select
             name="monthDay"
             aria-label="每月日期"
             defaultValue={defaultValue.monthDay ?? ""}
-            className="min-h-11 rounded-xl border border-border bg-background px-3 text-base"
+            className="min-h-11 rounded-[10px] border border-border-strong bg-background px-3 text-base outline-none focus:border-foreground"
           >
             <option value="">选择日期</option>
             {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
@@ -184,7 +184,7 @@ export function RecurrenceFields({
         </label>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-sm text-danger">
+        <p id={errorId} role="alert" className="text-meta text-danger">
           {error}
         </p>
       )}

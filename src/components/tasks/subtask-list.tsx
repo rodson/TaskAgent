@@ -3,6 +3,7 @@
 import { useActionState, useId } from "react";
 
 import { useOfflineGuard } from "@/components/shell/use-offline-guard";
+import { Icon } from "@/components/ui/icon";
 import {
   addSubtask,
   deleteSubtask,
@@ -18,9 +19,9 @@ type Subtask = TaskDetail["subtasks"][number];
 type SubtaskState = FormState<{ title: string }>;
 
 const iconButton =
-  "flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover active:bg-surface-hover disabled:opacity-30";
+  "flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover active:bg-selected disabled:opacity-30";
 const inputClass =
-  "min-h-11 min-w-0 flex-1 rounded-xl border border-transparent bg-transparent px-2 text-base outline-none hover:border-border focus:border-foreground/40";
+  "min-h-11 min-w-0 flex-1 rounded-[10px] border border-transparent bg-transparent px-2 text-base outline-none hover:border-border focus:border-border-strong";
 
 function SubtaskRow({ subtask, first, last }: { subtask: Subtask; first: boolean; last: boolean }) {
   const [state, renameAction, renaming] = useActionState<SubtaskState, FormData>(updateSubtask, {});
@@ -41,9 +42,9 @@ function SubtaskRow({ subtask, first, last }: { subtask: Subtask; first: boolean
             className={iconButton}
           >
             <span
-              className={`flex size-5 items-center justify-center rounded-md border-2 text-xs ${subtask.done ? "border-primary bg-primary text-primary-foreground" : "border-muted"}`}
+              className={`flex size-5 items-center justify-center rounded-md border-[1.5px] ${subtask.done ? "border-primary bg-primary text-primary-foreground" : "border-border-strong"}`}
             >
-              {subtask.done && "✓"}
+              {subtask.done && <Icon name="check" size="sm" className="check-draw size-3.5" />}
             </span>
           </button>
         </form>
@@ -75,9 +76,10 @@ function SubtaskRow({ subtask, first, last }: { subtask: Subtask; first: boolean
             type="submit"
             disabled={first}
             aria-label={`上移：${subtask.title}`}
+            data-tooltip="上移"
             className={iconButton}
           >
-            ↑
+            <Icon name="arrow-up" size="sm" />
           </button>
         </form>
         <form action={moveSubtask.bind(null, subtask.id)} onSubmit={guardOffline}>
@@ -86,14 +88,20 @@ function SubtaskRow({ subtask, first, last }: { subtask: Subtask; first: boolean
             type="submit"
             disabled={last}
             aria-label={`下移：${subtask.title}`}
+            data-tooltip="下移"
             className={iconButton}
           >
-            ↓
+            <Icon name="arrow-down" size="sm" />
           </button>
         </form>
         <form action={deleteSubtask.bind(null, subtask.id)} onSubmit={guardOffline}>
-          <button type="submit" aria-label={`删除子任务：${subtask.title}`} className={iconButton}>
-            ✕
+          <button
+            type="submit"
+            aria-label={`删除子任务：${subtask.title}`}
+            data-tooltip="删除子任务"
+            className={iconButton}
+          >
+            <Icon name="x" size="sm" />
           </button>
         </form>
       </div>
@@ -128,12 +136,12 @@ function AddSubtaskForm({ taskId }: { taskId: string }) {
           autoComplete="off"
           aria-invalid={!!error}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-base outline-none focus:border-foreground/40"
+          className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-border-strong bg-surface px-3 text-base outline-none focus:border-foreground"
         />
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 shrink-0 rounded-full border border-border px-4 text-sm hover:bg-surface-hover active:bg-surface-hover"
+          className="min-h-11 shrink-0 rounded-full border border-border px-4 text-body hover:bg-hover active:bg-selected"
         >
           添加子任务
         </button>

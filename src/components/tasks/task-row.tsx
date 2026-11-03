@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 
+import { popoverClass } from "@/components/composer/picker";
 import { useToast } from "@/components/shell/toast-region";
 import { useHydrated } from "@/components/shell/use-hydrated";
 import { useOfflineGuard } from "@/components/shell/use-offline-guard";
+import { Icon } from "@/components/ui/icon";
+import { anchorStyles, useClosePopoverOnHide } from "@/components/ui/popover";
 import {
   completeTask,
   deleteTask,
@@ -21,9 +24,9 @@ const initialState: FormState = {};
 
 const checkClass = "flex size-11 shrink-0 items-center justify-center rounded-full";
 const menuItemClass =
-  "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm hover:bg-surface-hover active:bg-surface-hover";
+  "flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-body hover:bg-hover active:bg-selected";
 const confirmButton =
-  "min-h-11 rounded-full border border-border px-4 text-sm hover:bg-surface-hover active:bg-surface-hover";
+  "min-h-11 rounded-full border border-border px-4 text-body hover:bg-hover active:bg-selected";
 
 type FormAction = (formData: FormData) => void;
 
@@ -48,8 +51,8 @@ function UncompleteButton({ task }: { task: TaskListItem }) {
         aria-pressed
         className={checkClass}
       >
-        <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
-          ✓
+        <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <Icon name="check" size="sm" className="check-draw size-3.5" />
         </span>
       </button>
     </form>
@@ -64,42 +67,45 @@ function WorkflowMenuItem({ task }: { task: TaskListItem }) {
     <form action={setWorkflowStatus.bind(null, task.id)} onSubmit={guardOffline}>
       <input type="hidden" name="status" value={toInProgress ? "in_progress" : "todo"} />
       <button type="submit" className={menuItemClass}>
+        <Icon name="circle-check" size="sm" className="text-muted" />
         {toInProgress ? "设为进行中" : "设为待办"}
       </button>
     </form>
   );
 }
 
-const badge = "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs";
+const item = "inline-flex items-center gap-1";
+const badge = `${item} rounded-md px-1.5 py-px`;
 
 /**
  * 次要信息行：只显示非默认值（FR-017）——优先级“高/中”（图标 + 文字）、
- * 状态“进行中/已延期”（文字），以及截止时间、进度、重复、项目、标签。
+ * 状态“进行中/已延期”（文字），以及截止时间、进度、重复、项目、标签；顺序固定（002 data-model §3）。
  */
 function TaskMeta({ task }: { task: TaskListItem }) {
   const items: React.ReactNode[] = [];
   if (task.priority === "high") {
     items.push(
-      <span key="priority" className={`${badge} font-medium`}>
-        <span aria-hidden>⚑</span>高
+      <span key="priority" className={`${item} font-medium text-foreground`}>
+        <Icon name="flag" size="sm" filled />高
       </span>,
     );
   } else if (task.priority === "medium") {
     items.push(
-      <span key="priority" className={badge}>
-        <span aria-hidden>⚐</span>中
+      <span key="priority" className={item}>
+        <Icon name="flag" size="sm" />中
       </span>,
     );
   }
   if (task.displayStatus === "overdue") {
     items.push(
-      <span key="status" className={`${badge} font-medium text-danger`}>
-        <span aria-hidden>◷</span>已延期
+      <span key="status" className={`${item} font-medium text-danger`}>
+        <Icon name="clock-alert" size="sm" />
+        已延期
       </span>,
     );
   } else if (task.displayStatus === "in_progress") {
     items.push(
-      <span key="status" className={`${badge} bg-surface-hover`}>
+      <span key="status" className={`${badge} bg-selected text-foreground`}>
         进行中
       </span>,
     );
@@ -120,17 +126,33 @@ function TaskMeta({ task }: { task: TaskListItem }) {
   }
   if (task.isRecurring) {
     items.push(
-      <span key="recurring" role="img" aria-label="重复任务">
-        🔁
+      <span key="recurring" className={item}>
+        <Icon name="repeat" size="sm" label="重复任务" />
       </span>,
     );
   }
-  if (task.projectName) items.push(<span key="project">📁 {task.projectName}</span>);
-  for (const tag of task.tags) items.push(<span key={`tag-${tag.id}`}># {tag.name}</span>);
+  if (task.projectName) {
+    items.push(
+      <span key="project" className={item}>
+        <Icon name="folder" size="sm" />
+        {task.projectName}
+      </span>,
+    );
+  }
+  for (const tag of task.tags) {
+    items.push(
+      <span key={`tag-${tag.id}`} className={item}>
+        <Icon name="hash" size="sm" />
+        {tag.name}
+      </span>,
+    );
+  }
 
   if (items.length === 0) return null;
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pb-2 text-xs text-muted">{items}</p>
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pb-2.5 text-meta text-muted">
+      {items}
+    </p>
   );
 }
 
@@ -146,26 +168,32 @@ function TaskMenu({
   deleteAction: FormAction;
   onDelete: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
+  useClosePopoverOnHide(menuId);
+  const anchor = anchorStyles(menuId);
   return (
     <>
       <button
         type="button"
         popoverTarget={menuId}
+        style={anchor.trigger}
         aria-label={`更多操作：${task.title}`}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-hover active:bg-surface-hover"
+        data-tooltip="更多操作"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover active:bg-selected"
       >
-        ⋯
+        <Icon name="ellipsis" />
       </button>
       <div
         id={menuId}
         popover="auto"
-        className="menu-popover m-auto w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-surface p-1 text-foreground shadow-lg"
+        style={anchor.popover}
+        className={`${popoverClass} popover-end [--popover-width:16rem]`}
       >
-        <p className="truncate px-3 py-2 text-xs text-muted">{task.title}</p>
+        <p className="truncate px-3 py-2 text-label text-muted">{task.title}</p>
         {task.completedAt === null && <WorkflowMenuItem task={task} />}
         <form action={deleteAction} onSubmit={onDelete}>
           <TaskFields task={task} nojs />
           <button type="submit" className={`${menuItemClass} text-danger`}>
+            <Icon name="trash-2" size="sm" />
             删除
           </button>
         </form>
@@ -201,13 +229,14 @@ export function TaskRow({ task }: { task: TaskListItem }) {
   function toastDeleted() {
     showToast({
       message: `已删除「${task.title}」`,
+      icon: "trash-2",
       action: { label: "撤销", onClick: () => startTransition(() => restoreTask(task.id)) },
       durationMs: 5000,
     });
   }
 
   return (
-    <li className="flex flex-col rounded-xl px-1 hover:bg-surface-hover">
+    <li className="flex flex-col rounded-[10px] px-1 hover:bg-hover">
       <div className="flex items-start gap-1">
         {done ? (
           <UncompleteButton task={task} />
@@ -221,16 +250,16 @@ export function TaskRow({ task }: { task: TaskListItem }) {
               disabled={completing}
               className={checkClass}
             >
-              <span className="size-5 rounded-full border-2 border-muted" />
+              <span className="size-5 rounded-full border-[1.5px] border-border-strong" />
             </button>
           </form>
         )}
         <div className="min-w-0 flex-1">
           <Link
             href={`/tasks/${task.id}`}
-            className={`flex min-h-11 items-center py-2 [overflow-wrap:anywhere] break-words ${done ? "text-muted line-through" : ""}`}
+            className={`flex min-h-11 items-center py-2.5 text-body [overflow-wrap:anywhere] break-words ${done ? "text-muted line-through" : ""}`}
           >
-            {task.title}
+            <span className="line-clamp-2">{task.title}</span>
           </Link>
           {!done && <TaskMeta task={task} />}
         </div>

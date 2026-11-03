@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { TopBar } from "@/components/shell/top-bar";
+import { BackLink } from "@/components/tasks/back-link";
 import { TaskDetailForm } from "@/components/tasks/task-detail-form";
 import { listProjects } from "@/features/projects/queries";
 import { listTags } from "@/features/tags/queries";
@@ -42,7 +44,7 @@ async function TaskDetailContent({ params }: Pick<PageProps<"/tasks/[id]">, "par
 
   return (
     <>
-      <TopBar title={task.title} />
+      <TopBar title={task.title} leading={<BackLink />} actions={<SidebarToggle />} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-2 pb-10">
         <TaskDetailForm task={task} options={options} />
       </main>
@@ -53,10 +55,20 @@ async function TaskDetailContent({ params }: Pick<PageProps<"/tasks/[id]">, "par
 function TaskDetailSkeleton() {
   return (
     <>
-      <TopBar title="任务详情" />
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-2" aria-busy="true">
-        <div className="h-11 animate-pulse rounded-xl bg-surface-hover" />
-        <div className="h-32 animate-pulse rounded-xl bg-surface-hover" />
+      <TopBar title="任务详情" leading={<BackLink />} actions={<SidebarToggle />} />
+      {/* 与 TaskDetailForm 首屏一致：标题、备注两个字段（标签 + 输入框） */}
+      <main
+        className="mx-auto flex w-full max-w-3xl animate-pulse flex-col gap-4 px-4 pt-2"
+        aria-busy="true"
+      >
+        <div className="flex flex-col gap-1.5">
+          <div className="h-[18px] w-10 rounded bg-selected" />
+          <div className="h-11 rounded-[10px] bg-selected" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <div className="h-[18px] w-10 rounded bg-selected" />
+          <div className="h-32 rounded-[10px] bg-selected" />
+        </div>
       </main>
     </>
   );
