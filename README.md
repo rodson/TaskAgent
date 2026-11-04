@@ -81,7 +81,8 @@ specs/                 需求、设计与任务清单（Spec Kit）
 - **E2E**（`e2e/`）：每个用户故事的主流程，跑桌面、Android（Pixel 7）、iOS（iPhone 15）三个视口；
   `no-js.spec.ts` 拦截应用脚本，验证页面水合前核心操作可用。`pnpm test:e2e` 会自行启动开发服务器，
   同一目录下已有 `pnpm dev` 在运行时需先停止它（Next.js 不允许同时运行两个开发服务器）。
-  运行前 `e2e/global-setup.ts` 会先预热各路由；依赖全局提醒状态的用例在 `isolated` 项目中最后单独运行
+  运行前会清空并从迁移重建 `data/e2e.db`，三个视口串行执行（共用 dev server 与数据库，避免 RSC 请求竞争）；
+  `e2e/global-setup.ts` 会先预热各路由；依赖全局状态的用例在 `isolated` 项目中最后单独运行
   （只跑部分视口时用 `pnpm exec playwright test --project=isolated --no-deps`）。
 
 ## 部署

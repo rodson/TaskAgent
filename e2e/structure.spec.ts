@@ -110,7 +110,8 @@ test("an open menu is closed after navigating away and back", async ({ page }, t
   }
   await nav.getByRole("link", { name: "回收站" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "回收站" })).toBeVisible();
-  await page.goBack();
+  // Safari 上返回时等 load 事件偶发挂起，用 domcontentloaded 判定返回完成
+  await page.goBack({ waitUntil: "domcontentloaded" });
   await expect(taskRow(page, title)).toBeVisible();
   await expect(menuItem).toBeHidden();
 });
