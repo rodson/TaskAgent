@@ -45,6 +45,9 @@ export type TaskListItem = {
   tags: { id: string; name: string }[];
   progress: Progress | null;
   completedAt: Date | null;
+  /** 计划归属：本地日历日字符串，与截止时间独立（003 data-model） */
+  planDay: string | null;
+  planWeek: string | null;
 };
 
 export type TaskDetail = TaskListItem & {
@@ -70,7 +73,7 @@ export type TrashItem = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const listColumns = {
+export const listColumns = {
   id: tasks.id,
   title: tasks.title,
   priority: tasks.priority,
@@ -80,16 +83,18 @@ const listColumns = {
   dueHasTime: tasks.dueHasTime,
   recurrenceRuleId: tasks.recurrenceRuleId,
   projectName: projects.name,
+  planDay: tasks.planDay,
+  planWeek: tasks.planWeek,
 };
 
 function selectList() {
   return db.select(listColumns).from(tasks).leftJoin(projects, eq(tasks.projectId, projects.id));
 }
 
-type ListRow = Awaited<ReturnType<typeof selectList>>[number];
+export type ListRow = Awaited<ReturnType<typeof selectList>>[number];
 
 /** 一次性为多条任务补上标签、子任务进度与格式化后的截止时间，避免逐条查询 */
-async function enrich(rows: ListRow[], now: Date): Promise<TaskListItem[]> {
+export async function enrich(rows: ListRow[], now: Date): Promise<TaskListItem[]> {
   if (rows.length === 0) return [];
   const timeZone = await resolveTimeZone();
   const ids = rows.map((r) => r.id);
@@ -132,6 +137,8 @@ async function enrich(rows: ListRow[], now: Date): Promise<TaskListItem[]> {
       tags: tagsByTask.get(r.id) ?? [],
       progress: count ? progress(Number(count.done), Number(count.total)) : null,
       completedAt: r.completedAt,
+      planDay: r.planDay,
+      planWeek: r.planWeek,
     };
   });
 }

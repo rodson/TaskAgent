@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   primaryKey,
@@ -72,6 +73,10 @@ export const tasks = sqliteTable(
     dueAt: timestamp("due_at"),
     // false = 只设了日期，此时 due_at 为当地当天 23:59:59.999，且不能设提醒（FR-021）
     dueHasTime: integer("due_has_time", { mode: "boolean" }).notNull().default(true),
+    // 计划归属：本地日历日字符串 YYYY-MM-DD；plan_week 为该周周一（003 data-model）
+    // 与截止时间完全独立：改计划日期不得触发 remind_at / reminder_seen_at / 重复规则（FR-003）
+    planDay: text("plan_day"),
+    planWeek: text("plan_week"),
     remindOffsetMin: integer("remind_offset_min"),
     // 冗余存储 due_at - offset，用于查询到期提醒
     remindAt: timestamp("remind_at"),
@@ -96,6 +101,10 @@ export const tasks = sqliteTable(
     index("tasks_active_idx").on(t.deletedAt, t.completedAt, t.dueAt),
     index("tasks_remind_idx").on(t.remindAt),
     index("tasks_project_idx").on(t.projectId),
+    // 日/周计划与周计划完成比例：plan_week 前缀可命中（003 R1）
+    index("tasks_plan_idx").on(t.planWeek, t.planDay),
+    // 不变式：有具体计划日就必须有归属周（周一由服务端推导，003 data-model）
+    check("tasks_plan_chk", sql`${t.planDay} IS NULL OR ${t.planWeek} IS NOT NULL`),
     // 同一重复规则任一时刻至多一个未完成实例（FR-028）
     uniqueIndex("tasks_one_open_instance_uq")
       .on(t.recurrenceRuleId)

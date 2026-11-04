@@ -27,6 +27,7 @@ import {
 } from "@/features/tasks/actions";
 import type { TaskDetail } from "@/features/tasks/queries";
 import { TASK_NOTES_MAX, TASK_TAGS_MAX, TASK_TITLE_MAX } from "@/features/tasks/validation";
+import { shortDayLabel } from "@/features/planning/format";
 import { decodeWeekdays } from "@/features/tasks/recurrence";
 import type { FormState } from "@/lib/form";
 import { ConfirmPanel } from "./confirm-panel";
@@ -53,6 +54,8 @@ type Option = { id: string; name: string };
 
 export type DetailOptions = {
   tags: Option[];
+  /** 计划归属选项（003）：任务当前所属周与该周的 7 个日历日 */
+  plan: { monday: string; days: string[] };
   /** 未归档的项目，加上任务当前所属的归档项目（如有） */
   projects: Option[];
   /** 服务端按用户时区算好的截止时间与提醒预填值 */
@@ -95,6 +98,13 @@ function EditForm({ task, options }: { task: TaskDetail; options: DetailOptions 
   const completed = task.completedAt !== null;
   const initialDue = task.dueAt ? { at: task.dueAt, hasTime: task.dueHasTime } : null;
   const [due, setDue] = useState<Due | null>(initialDue);
+  // 计划归属与截止时间是两个独立字段；单个 select 用 planChoice 编码，无 JS 也可提交（FR-003）
+  const initialPlanChoice =
+    task.planDay && options.plan.days.includes(task.planDay)
+      ? `day:${task.planDay}`
+      : task.planWeek === options.plan.monday
+        ? `week:${options.plan.monday}`
+        : "none";
   // Next 会把之前访问过的路由隐藏后保留在 DOM 中，固定 id 会重复，因此用 useId
   const uid = useId();
   const remindRef = useRef<ReminderFieldsHandle>(null);
@@ -169,6 +179,26 @@ function EditForm({ task, options }: { task: TaskDetail; options: DetailOptions 
         />
         <FieldError id={`${uid}-notes-error`} message={notesError} />
       </div>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="pb-1.5 text-meta font-medium">计划归属（与截止时间独立）</legend>
+        <label htmlFor={`${uid}-plan`} className="sr-only">
+          计划归属
+        </label>
+        <select
+          id={`${uid}-plan`}
+          name="planChoice"
+          defaultValue={initialPlanChoice}
+          className={`${fieldClass} h-11 min-h-11`}
+        >
+          <option value="none">无计划</option>
+          <option value={`week:${options.plan.monday}`}>本周待安排</option>
+          {options.plan.days.map((day) => (
+            <option key={day} value={`day:${day}`}>
+              {shortDayLabel(day)}
+            </option>
+          ))}
+        </select>
+      </fieldset>
       <DueFields
         idPrefix={uid}
         initialDue={initialDue}

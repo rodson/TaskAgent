@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { planDaySchema, planScopeSchema, planWeekSchema } from "@/features/planning/validation";
+
 // 任务相关的输入校验，前后端共用（宪章 II）。所有文本字段先 trim。
 
 export const TASK_TITLE_MAX = 200;
@@ -90,6 +92,46 @@ export type RecurrenceInput = {
   monthDay: number | null;
 } | null;
 
+/**
+ * 计划归属（003 FR-002/003）：与截止时间完全独立，空串视为未设置。
+ * - createTask：未提供计划字段但有截止时间时，由 action 按 dueAt 的当地日期派生（FR-004）；
+ * - updateTask：未提供计划字段表示保持原值不变。
+ */
+const planFields = {
+  planScope: planScopeSchema.optional(),
+  planDay: planDaySchema.optional(),
+  planWeek: planWeekSchema.optional(),
+};
+
+type PlanRaw = {
+  planScope?: "day" | "week" | "none";
+  planDay?: string;
+  planWeek?: string;
+};
+
+/** 计划字段的跨字段校验：具体日期与归属周不得由客户端同时指定，周一由服务端推导 */
+function checkPlan(raw: DueRaw & PlanRaw, ctx: z.RefinementCtx) {
+  const { planScope, planDay, planWeek } = raw;
+  if (!planScope) return;
+  if (planScope === "day") {
+    if (!planDay) {
+      ctx.addIssue({ code: "custom", path: ["planScope"], message: "请选择计划日期" });
+    }
+    if (planWeek) {
+      ctx.addIssue({ code: "custom", path: ["planWeek"], message: "归属周由计划日期推导" });
+    }
+  } else if (planScope === "week") {
+    if (!planWeek) {
+      ctx.addIssue({ code: "custom", path: ["planScope"], message: "请选择归属周" });
+    }
+    if (planDay) {
+      ctx.addIssue({ code: "custom", path: ["planDay"], message: "待安排任务不能指定具体日期" });
+    }
+  } else if (planDay || planWeek) {
+    ctx.addIssue({ code: "custom", path: ["planScope"], message: "无计划时不能带日期" });
+  }
+}
+
 /** 修改重复任务截止时间的范围（FR-027） */
 export const editScopeSchema = z.enum(["this", "future"]);
 /** 删除重复任务的范围（FR-027） */
@@ -169,7 +211,12 @@ function toRecurrence(raw: DueRaw): RecurrenceInput {
   };
 }
 
-const DUE_KEYS = new Set([...Object.keys(dueFields), "recurrence", "monthDay"]);
+const DUE_KEYS = new Set([
+  ...Object.keys(dueFields),
+  "recurrence",
+  "monthDay",
+  ...Object.keys(planFields),
+]);
 
 /** 截止时间与提醒字段中的空串视为未设置（如未选择的日期时间输入框） */
 const blankToUndefined = (value: unknown) =>
@@ -217,8 +264,10 @@ export const createTaskSchema = z.preprocess(
       ...categoryFields,
       ...dueFields,
       ...recurrenceFields,
+      ...planFields,
     })
     .superRefine(checkReminder)
+    .superRefine(checkPlan)
     .transform(splitDue),
 );
 
@@ -236,8 +285,10 @@ export const updateTaskSchema = z.preprocess(
       scope: editScopeSchema.optional(),
       ...dueFields,
       ...recurrenceFields,
+      ...planFields,
     })
     .superRefine(checkReminder)
+    .superRefine(checkPlan)
     .transform(splitDue),
 );
 

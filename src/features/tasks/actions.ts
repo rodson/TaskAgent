@@ -24,6 +24,9 @@ import { after } from "next/server";
 import { db } from "@/db";
 import { projects, recurrenceRules, subtasks, tags, taskTags, tasks } from "@/db/schema";
 import { fieldErrorsFrom, getAllUnique, type FormState } from "@/lib/form";
+import { formatLocalDay, toWeekStart } from "@/features/planning/calendar";
+import { parsePlanChoice } from "@/features/planning/format";
+import { derivePlanWeek } from "@/features/planning/validation";
 import {
   activeRule,
   hasOtherOpenInstance,
@@ -77,6 +80,9 @@ type TaskValues = {
   weekdays: string[];
   monthDay: string;
   scope: string;
+  planScope: string;
+  planDay: string;
+  planWeek: string;
 };
 
 const DUE_FIELD_NAMES = [
@@ -91,6 +97,9 @@ const DUE_FIELD_NAMES = [
   "remindAt",
   "remindLocal",
 ] as const;
+
+const PLAN_FIELD_NAMES = ["planScope", "planDay", "planWeek"] as const;
+const ALL_FIELD_NAMES = [...DUE_FIELD_NAMES, ...PLAN_FIELD_NAMES] as const;
 
 const PAST_DUE_WARNING = "截止时间早于当前时间";
 
@@ -109,6 +118,9 @@ function text(formData: FormData, key: string): string | undefined {
 
 /** 新建与编辑共用的字段；空串的可选字段视为未设置 */
 function readTaskFields(formData: FormData) {
+  // 详情页用单个 <select name="planChoice"> 提交计划归属，展开成契约里的三个字段，
+  // 保证无 JS 时同样可提交；显式给出 planScope 的表单（如 /plan 的 Composer）不受影响。
+  const choice = parsePlanChoice(text(formData, "planChoice"));
   return {
     title: text(formData, "title"),
     notes: text(formData, "notes"),
@@ -117,7 +129,8 @@ function readTaskFields(formData: FormData) {
     tagIds: getAllUnique(formData, "tagIds").filter(Boolean),
     workflowStatus: text(formData, "workflowStatus") || undefined,
     weekdays: getAllUnique(formData, "weekdays"),
-    ...Object.fromEntries(DUE_FIELD_NAMES.map((name) => [name, text(formData, name)])),
+    ...Object.fromEntries(ALL_FIELD_NAMES.map((name) => [name, text(formData, name)])),
+    ...choice,
   } as {
     weekdays: string[];
     title?: string;
@@ -126,7 +139,8 @@ function readTaskFields(formData: FormData) {
     projectId?: string;
     tagIds: string[];
     workflowStatus?: string;
-  } & Partial<Record<(typeof DUE_FIELD_NAMES)[number], string>>;
+  } & Partial<Record<(typeof DUE_FIELD_NAMES)[number], string>> &
+    Partial<Record<(typeof PLAN_FIELD_NAMES)[number], string>>;
 }
 
 /** 校验失败时回填给表单的原始输入 */
@@ -139,8 +153,29 @@ function valuesOf(raw: ReturnType<typeof readTaskFields>): Partial<TaskValues> {
     tagIds: raw.tagIds,
     workflowStatus: raw.workflowStatus,
     weekdays: raw.weekdays,
-    ...Object.fromEntries(DUE_FIELD_NAMES.map((name) => [name, raw[name] ?? ""])),
+    ...Object.fromEntries(ALL_FIELD_NAMES.map((name) => [name, raw[name] ?? ""])),
   };
+}
+
+type PlanInput = { planScope?: "day" | "week" | "none"; planDay?: string; planWeek?: string };
+type PlanColumns = { planDay: string | null; planWeek: string | null };
+
+/**
+ * 计划归属的两列取值（003 contracts/server-actions.md）。
+ * 显式传 planScope 时按作用域归一；未提供时按 FR-004 从截止时间的当地日历日派生。
+ * 与 resolveSchedule() 的 due/remind/重复规则链路完全无关（FR-003）。
+ */
+function planColumnsForCreate(input: PlanInput, dueAt: Date | null, timeZone: string): PlanColumns {
+  if (input.planScope) {
+    return derivePlanWeek({
+      planScope: input.planScope,
+      planDay: input.planDay,
+      planWeek: input.planWeek,
+    });
+  }
+  if (!dueAt) return { planDay: null, planWeek: null };
+  const day = formatLocalDay(dueAt.getTime(), timeZone);
+  return { planDay: day, planWeek: toWeekStart(day) };
 }
 
 function done() {
@@ -187,7 +222,14 @@ export async function createTask(
   const parsed = createTaskSchema.safeParse({ ...fields, requestId });
   if (!parsed.success) {
     const errors = fieldErrorsFrom(parsed.error);
-    if (errors.requestId || errors.priority || errors.projectId) {
+    if (
+      errors.requestId ||
+      errors.priority ||
+      errors.projectId ||
+      errors.planScope ||
+      errors.planDay ||
+      errors.planWeek
+    ) {
       return { formError: INVALID, values, requestId: errors.requestId ? randomUUID() : requestId };
     }
     return { values, fieldErrors: errors, requestId };
@@ -204,6 +246,7 @@ export async function createTask(
   const { schedule } = scheduled;
 
   const timeZone = await resolveTimeZone();
+  const plan = planColumnsForCreate(parsed.data, schedule.dueAt, timeZone);
   await db.transaction(async (tx) => {
     // 主键冲突说明同一请求已经成功过（如响应丢失后再次提交），视为成功（FR-033）
     const exists = await tx.query.tasks.findFirst({
@@ -227,6 +270,7 @@ export async function createTask(
       priority,
       projectId,
       ...schedule,
+      ...plan,
       recurrenceRuleId,
     });
     await replaceTags(tx, parsed.data.requestId, tagIds);
@@ -249,7 +293,15 @@ export async function updateTask(
   const parsed = updateTaskSchema.safeParse({ ...fields, id: text(formData, "id") });
   if (!parsed.success) {
     const errors = fieldErrorsFrom(parsed.error);
-    if (errors.id || errors.priority || errors.projectId || errors.workflowStatus) {
+    if (
+      errors.id ||
+      errors.priority ||
+      errors.projectId ||
+      errors.workflowStatus ||
+      errors.planScope ||
+      errors.planDay ||
+      errors.planWeek
+    ) {
       return { formError: INVALID, values };
     }
     return { values, fieldErrors: errors };
@@ -264,6 +316,14 @@ export async function updateTask(
   const scheduled = resolveSchedule(due, reminder, now, await resolveTimeZone());
   if (!scheduled.ok) return { values, fieldErrors: scheduled.fieldErrors };
   const { schedule } = scheduled;
+  // 计划字段缺省表示保持原值；显式给出时才归一为两列，且不触发提醒/重复规则重算（FR-003）
+  const plan: PlanColumns | null = parsed.data.planScope
+    ? derivePlanWeek({
+        planScope: parsed.data.planScope,
+        planDay: parsed.data.planDay,
+        planWeek: parsed.data.planWeek,
+      })
+    : null;
   const dueChanged = schedule.dueAt?.getTime() !== task.dueAt?.getTime();
   const remindChanged = schedule.remindAt?.getTime() !== task.remindAt?.getTime();
 
@@ -288,6 +348,7 @@ export async function updateTask(
         // 已完成任务的手动状态不可修改（FR-015）
         ...(workflowStatus && !task.completedAt ? { workflowStatus } : {}),
         ...schedule,
+        ...(plan ?? {}),
         // 已完成任务不再触发提醒（Edge Cases）
         ...(task.completedAt ? { remindAt: null } : {}),
         // 提醒时刻变化后重新提醒

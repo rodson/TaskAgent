@@ -127,6 +127,18 @@ describe("completing a recurring task", () => {
     ]);
   });
 
+  it("clears plan columns on the generated instance (003 R7)", async () => {
+    const id = await createRecurring({ planScope: "day", planDay: "2026-11-09" });
+    expect(await task(id)).toMatchObject({ planDay: "2026-11-09", planWeek: "2026-11-09" });
+
+    await completeTask({}, fd({ id }));
+    const ruleId = (await task(id))!.recurrenceRuleId!;
+    const [next] = await openInstances(ruleId);
+    expect(next).toMatchObject({ planDay: null, planWeek: null });
+    // 原实例的计划归属保持不变
+    expect(await task(id)).toMatchObject({ planDay: "2026-11-09" });
+  });
+
   it("never allows two open instances of the same rule", async () => {
     const id = await createRecurring();
     const ruleId = (await task(id))!.recurrenceRuleId!;

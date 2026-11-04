@@ -16,7 +16,16 @@ test("no page scrolls horizontally", async ({ page }, testInfo) => {
   await page.goto("/");
   await createTask(page, uniqueTitle(testInfo, "layout"));
   const href = await page.getByRole("listitem").getByRole("link").first().getAttribute("href");
-  for (const path of ["/", href!, "/trash", "/manage"]) {
+  for (const path of [
+    "/",
+    href!,
+    "/trash",
+    "/manage",
+    "/plan?scope=day&mode=plan&date=2026-11-04",
+    "/plan?scope=week&mode=plan&date=2026-11-02",
+    "/plan?scope=day&mode=review&date=2026-11-04",
+    "/plan?scope=week&mode=review&date=2026-11-02",
+  ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoHorizontalOverflow(page);

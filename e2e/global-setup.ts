@@ -10,7 +10,16 @@ export default async function globalSetup(config: FullConfig) {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   // 不存在的任务 id 会返回 404，但同样会编译 /tasks/[id]
-  const paths = ["/", "/trash", "/manage", `/tasks/${crypto.randomUUID()}`, "/?q=warmup"];
+  const paths = [
+    "/",
+    "/trash",
+    "/manage",
+    `/tasks/${crypto.randomUUID()}`,
+    "/?q=warmup",
+    "/plan?scope=day&mode=plan&date=2026-11-04",
+    "/plan?scope=week&mode=plan&date=2026-11-02",
+    "/plan?scope=week&mode=review&date=2026-11-02",
+  ];
   // 每个路由打开两次：第一次触发编译（期间可能整页重新加载），第二次确认已稳定
   for (const round of [1, 2]) {
     for (const path of paths) {

@@ -10,6 +10,7 @@
 - **截止时间与提醒**：日期时间选择器或中文相对时间（“3天后”“明天下午3点”“下周一 9:00”），应用内提醒（应用未打开期间到期的提醒在下次打开时补显示）
 - **重复任务**：每天 / 每周（可多选星期）/ 每月（按日期），完成后按实际完成时刻生成下一次
 - **子任务**：单层子任务、上移 / 下移排序、进度百分比
+- **按天 / 按周计划与回顾**：在「今天」或任意日期直接安排任务，一周七天的安排与「待安排」清单；按完成时间查看每天 / 每周做完的任务，周回顾显示每日分布与计划完成比例（`/plan`）
 - **可靠性**：页面脚本加载完成前也能提交核心操作；断网时明确提示且保留输入；提交途中断网后自动填回输入
 
 本期为单用户、无登录，仅适合在本地或私有网络中使用（见 `specs/001-task-management/spec.md`）。
@@ -61,10 +62,11 @@ pnpm dev                  # http://localhost:3000
 
 ```
 src/
-  app/                 路由（/、/tasks/[id]、/trash、/manage）、布局、manifest、图标、API（/api/health）
-  components/          UI：shell（外壳）、composer（底部输入框）、tasks、schedule（截止 / 提醒 / 重复）、manage、reminders
+  app/                 路由（/、/plan、/tasks/[id]、/trash、/manage）、布局、manifest、图标、API（/api/health）
+  components/          UI：shell（外壳）、composer（底部输入框）、tasks、planning（计划与回顾）、schedule（截止 / 提醒 / 重复）、manage、reminders
   features/
     tasks/             validation / queries（DAL）/ actions，以及纯函数：due-parser、recurrence、status、time
+    planning/          计划归属的校验、日历运算、URL 生成、只读 DAL 与 setTaskPlan
     tags/ projects/    标签与项目
   db/                  Drizzle schema 与数据库连接
   lib/                 环境变量校验、表单工具
