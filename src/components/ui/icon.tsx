@@ -55,7 +55,18 @@ const PATHS = {
       <path d="M3 10h18" />
     </>
   ),
+  "calendar-range": (
+    <>
+      <path d="M8 2v4" />
+      <path d="M16 2v4" />
+      <rect width="18" height="18" x="3" y="4" rx="2" />
+      <path d="M3 10h18" />
+      <path d="M8 14h8" />
+      <path d="M8 18h5" />
+    </>
+  ),
   check: <path d="M20 6 9 17l-5-5" />,
+  "chevron-left": <path d="m15 18-6-6 6-6" />,
   "chevron-right": <path d="m9 18 6-6-6-6" />,
   "circle-alert": (
     <>

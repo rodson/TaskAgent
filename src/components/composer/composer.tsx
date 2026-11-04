@@ -20,6 +20,7 @@ import {
   type RecurrenceFieldsHandle,
   type RecurrenceValue,
 } from "@/components/schedule/recurrence-fields";
+import type { PlanInput } from "./composer-slot";
 import { DuePicker } from "./due-picker";
 import { RecurrencePicker } from "./recurrence-picker";
 import { ReminderPicker } from "./reminder-picker";
@@ -59,11 +60,14 @@ export function Composer({
   initialRequestId,
   tags,
   projects,
+  plan,
 }: {
   initialRequestId: string;
   tags: Option[];
   /** 未归档的项目（FR-011） */
   projects: Option[];
+  /** /plan 视图传入：新任务默认归属当前所看的日或周（FR-008/012） */
+  plan?: PlanInput;
 }) {
   const [state, formAction, pending] = useActionState(createTask, initialState);
   // Next 会把之前访问过的路由（含不同查询参数的列表页）隐藏后保留在 DOM 中，固定 id 会重复
@@ -219,6 +223,7 @@ export function Composer({
   return (
     <div className="sticky bottom-0 z-10 bg-gradient-to-t from-background from-70% to-transparent px-3 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <form
+        id="composer"
         ref={formRef}
         aria-label="新建任务"
         action={formAction}
@@ -232,6 +237,21 @@ export function Composer({
       >
         {/* 请求 id 即新任务 id，由服务端生成，重复提交不会重复创建（FR-033） */}
         <input type="hidden" name="requestId" defaultValue={state.requestId ?? initialRequestId} />
+        {/* 计划归属由视图注入，无 JS 时也随表单一起提交；与截止时间字段互不干扰（FR-003） */}
+        {plan && (
+          <>
+            <input
+              type="hidden"
+              name="planScope"
+              defaultValue={plan.scope === "day" ? "day" : "week"}
+            />
+            {plan.scope === "day" ? (
+              <input type="hidden" name="planDay" defaultValue={plan.date} />
+            ) : (
+              <input type="hidden" name="planWeek" defaultValue={plan.monday} />
+            )}
+          </>
+        )}
         {chips.length > 0 && <div className="flex flex-wrap gap-1 px-1 pb-1">{chips}</div>}
         <label htmlFor={`${uid}-title`} className="sr-only">
           任务标题
@@ -245,7 +265,13 @@ export function Composer({
           required
           maxLength={TASK_TITLE_MAX}
           defaultValue={values.title ?? ""}
-          placeholder="添加任务…"
+          placeholder={
+            plan
+              ? plan.scope === "day"
+                ? `添加到 ${Number(plan.date.slice(5, 7))}月${Number(plan.date.slice(8, 10))}日…`
+                : "添加到本周…"
+              : "添加任务…"
+          }
           autoComplete="off"
           enterKeyHint="send"
           aria-invalid={!!error}

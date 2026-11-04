@@ -206,7 +206,17 @@ function TaskMenu({
  * 一行任务。完成与删除的 useActionState 放在行这一级：需要二次确认时（还有未完成子任务、
  * 删除重复任务），确认区内联显示在行下方——无 JS 时整页刷新后弹出层会关闭，放在菜单里就看不到了。
  */
-export function TaskRow({ task }: { task: TaskListItem }) {
+export function TaskRow({
+  task,
+  completedAtLabel,
+  extra,
+}: {
+  task: TaskListItem;
+  /** 回顾视图显示服务端格式化后的完成时刻（003 T044） */
+  completedAtLabel?: string;
+  /** 计划视图追加的「调整计划归属」表单，不改变本行的完成/删除逻辑（003 T031） */
+  extra?: React.ReactNode;
+}) {
   const [completeState, completeAction, completing] = useActionState(completeTask, initialState);
   const [deleteState, deleteAction] = useActionState(deleteTask, initialState);
   const [dismissed, setDismissed] = useState<FormState[]>([]);
@@ -261,6 +271,9 @@ export function TaskRow({ task }: { task: TaskListItem }) {
           >
             <span className="line-clamp-2">{task.title}</span>
           </Link>
+          {done && completedAtLabel && (
+            <p className="px-1 pb-1 text-meta text-muted">{completedAtLabel} 完成</p>
+          )}
           {!done && <TaskMeta task={task} />}
         </div>
         <TaskMenu
@@ -328,6 +341,7 @@ export function TaskRow({ task }: { task: TaskListItem }) {
           </ConfirmPanel>
         </div>
       )}
+      {extra}
     </li>
   );
 }

@@ -14,7 +14,15 @@ async function pagesToVisit(page: Page, testInfo: TestInfo) {
   await page.goto("/");
   await createTaskWith(page, title, { priority: "高", tags: ["工作"] });
   const href = await taskRow(page, title).getByRole("link", { name: title }).getAttribute("href");
-  return ["/", "/?status=overdue", href!, "/trash", "/manage"];
+  return [
+    "/",
+    "/?status=overdue",
+    href!,
+    "/trash",
+    "/manage",
+    "/plan?scope=day&mode=plan&date=2026-11-04",
+    "/plan?scope=week&mode=review&date=2026-11-02",
+  ];
 }
 
 /** 页面中可见文本节点里出现的字符图标 */
@@ -46,7 +54,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`pages have no serious accessibility violations (${colorScheme})`, async ({
     page,
   }, testInfo) => {
-    // 5 个页面各跑一次 axe
+    // pagesToVisit 返回的每个页面各跑一次 axe（含 /plan 的日计划与周回顾）
     test.slow();
     const paths = await pagesToVisit(page, testInfo);
     await page.emulateMedia({ colorScheme });

@@ -68,6 +68,9 @@ export async function spawnNextInstance(tx: Tx, source: Task, from: Date): Promi
     projectId: source.projectId,
     dueAt,
     dueHasTime: source.dueHasTime,
+    // 计划归属是「用户主动安排到某一天」的意图，不继承也不按 due_at 重算（003 R7）
+    planDay: null,
+    planWeek: null,
     remindOffsetMin: source.remindOffsetMin,
     remindAt: reminderTime(dueAt, source.remindOffsetMin),
     recurrenceRuleId: rule.id,

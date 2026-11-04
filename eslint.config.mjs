@@ -16,6 +16,10 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
+    // 通用忽略（与 .gitignore 保持一致）
+    "node_modules/**",
+    "dist/**",
+    "*.min.js",
   ]),
 ]);
 

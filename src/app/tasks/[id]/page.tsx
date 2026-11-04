@@ -8,6 +8,7 @@ import { TaskDetailForm } from "@/components/tasks/task-detail-form";
 import { listProjects } from "@/features/projects/queries";
 import { listTags } from "@/features/tags/queries";
 import { getTaskDetail } from "@/features/tasks/queries";
+import { formatLocalDay, toWeekStart, weekBounds } from "@/features/planning/calendar";
 import { formatDueAbsolute, toDueDateText, toLocalInputValue } from "@/features/tasks/time";
 import { resolveTimeZone } from "@/features/tasks/timezone";
 import { taskIdSchema } from "@/features/tasks/validation";
@@ -25,7 +26,11 @@ async function TaskDetailContent({ params }: Pick<PageProps<"/tasks/[id]">, "par
   const timeZone = await resolveTimeZone();
   const now = new Date();
   const { dueAt, dueHasTime, remindOffsetMin } = task;
+  // 计划归属选项按任务当前所属周生成；无计划时用用户时区的今天所在周（003 FR-002/003）
+  const monday =
+    task.planWeek ?? toWeekStart(task.planDay ?? formatLocalDay(now.getTime(), timeZone));
   const options = {
+    plan: { monday, days: weekBounds(monday, timeZone).days },
     tags: tags.map(({ id, name }) => ({ id, name })),
     projects: current ? [...active, { ...current, name: `${current.name}（已归档）` }] : active,
     schedule: dueAt
