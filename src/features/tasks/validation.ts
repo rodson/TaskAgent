@@ -313,7 +313,7 @@ const first = (v: unknown) => (Array.isArray(v) ? v[0] : v);
 
 /**
  * 主列表 URL 参数（contracts/routes.md）。非法值静默忽略、按未设置处理；
- * 关键词超过 100 字符时截断。`focus` 等其他参数不属于筛选条件，直接丢弃。
+ * 关键词超过 100 字符时截断；未知参数不属于筛选条件，直接丢弃。
  */
 export const listQuerySchema = z.object({
   q: z

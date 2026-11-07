@@ -18,30 +18,18 @@ type Counts = { overdue?: number };
 
 function NavItems({ Item, counts = {} }: { Item: typeof NavLink; counts?: Counts }) {
   return (
-    <>
-      <div className="flex flex-col gap-0.5">
-        <Item href="/#composer">
-          <Icon name="square-pen" />
-          新建任务
-        </Item>
-        <Item href="/?focus=search">
-          <Icon name="search" />
-          搜索任务
-        </Item>
-      </div>
-      <div className="flex flex-col gap-0.5 border-t border-border pt-3">
-        {NAV.map((item) => {
-          const count = item.countKey ? counts[item.countKey] : undefined;
-          return (
-            <Item key={item.href} href={item.href}>
-              <Icon name={item.icon} />
-              <span className="flex-1">{item.label}</span>
-              {!!count && <span className="text-meta text-muted tabular-nums">{count}</span>}
-            </Item>
-          );
-        })}
-      </div>
-    </>
+    <div className="flex flex-col gap-0.5">
+      {NAV.map((item) => {
+        const count = item.countKey ? counts[item.countKey] : undefined;
+        return (
+          <Item key={item.href} href={item.href}>
+            <Icon name={item.icon} />
+            <span className="flex-1">{item.label}</span>
+            {!!count && <span className="text-meta text-muted tabular-nums">{count}</span>}
+          </Item>
+        );
+      })}
+    </div>
   );
 }
 

@@ -367,7 +367,7 @@ description: "视觉与交互重设计的实现任务清单"
 ### Tests for User Story 3 ⚠️
 
 - [x] T030 [P] [US3] 新建 `e2e/structure.spec.ts`：
-  - **单一搜索**：在 `/` 断言 `getByRole("searchbox", { name: "搜索任务" })` 恰好 1 个可见。点侧栏 link “搜索任务”（移动端先 `openSidebar`）后，该搜索框获得焦点。
+  - **单一入口**：在 `/` 断言 `getByRole("searchbox", { name: "搜索任务" })` 恰好 1 个可见；侧栏内不再出现 link “新建任务”“搜索任务”。
   - **返回保留**：
     - 用 `createTask` 建 25 条任务，设置筛选 `?priority=low`（直接 `page.goto("/?priority=low")`）。
     - `window.scrollTo(0, document.body.scrollHeight)`，记录 `scrollY`。
@@ -432,8 +432,8 @@ description: "视觉与交互重设计的实现任务清单"
     - 否则走默认链接。
   - **`src/app/tasks/[id]/page.tsx`**：`TaskDetailContent` 与 `TaskDetailSkeleton` 的 TopBar 改为 `leading={<BackLink />}`、`actions={<SidebarToggle />}`。
 - [x] T038 [P] [US3] 侧栏分组层级与入口复核，修改 `src/components/shell/sidebar.tsx`：
-  - 导航区（新建/搜索）、视图区（全部/已延期/回收站/管理）、项目分组、标签分组之间用 `gap-6` 分隔。
-  - 新建/搜索两项与视图区之间加 `border-t border-border` 细分隔线（装饰性）。
+  - 视图导航（今天/本周/全部/已延期/回收站/管理）、项目分组、标签分组之间用 `gap-3` 分隔。
+  - 侧栏不放聚焦类快捷项，也不再需要导航区与视图区之间的 `border-t` 分隔线。
   - 侧栏 `nav` 滚动区底部保留 safe-area 内边距（现有）。
 
 **Checkpoint**: T030、T031 通过；US1、US2 的测试仍通过。US3 可独立验收。

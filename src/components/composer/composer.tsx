@@ -137,7 +137,7 @@ export function Composer({
     refreshSelection();
   }, [tags, pendingTagId, refreshSelection]);
 
-  // 侧栏“新建任务”链接到 /#composer：从其他页面跳转过来时聚焦输入框
+  // /#composer 链接：从其他页面跳转过来时聚焦输入框（同页聚焦由 onSelect 负责）
   useEffect(() => {
     if (window.location.hash === "#composer") inputRef.current?.focus();
   }, []);

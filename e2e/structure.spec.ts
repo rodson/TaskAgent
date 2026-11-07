@@ -4,15 +4,15 @@ import { createTask, openSidebar, taskRow, uniqueTitle } from "./helpers";
 
 // US3：更清晰的页面结构与入口（specs/002-visual-redesign）
 
-test("there is a single search box, and the sidebar entry focuses it", async ({ page }) => {
+test("there is a single search box and no duplicate sidebar shortcuts", async ({ page }) => {
   await page.goto("/");
   const search = page.getByRole("searchbox", { name: "搜索任务" });
   await expect(search).toHaveCount(1);
   await expect(search).toBeVisible();
 
   const nav = await openSidebar(page);
-  await nav.getByRole("link", { name: "搜索任务" }).click();
-  await expect(search).toBeFocused();
+  await expect(nav.getByRole("link", { name: "新建任务" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "搜索任务" })).toHaveCount(0);
 });
 
 test("returning from a task keeps the list scroll position and filters", async ({

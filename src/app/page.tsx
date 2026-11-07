@@ -58,7 +58,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
         {/* 列表工具栏：唯一的搜索框 + 筛选 + 排序（002 research R6） */}
         <div className="flex items-center gap-2 px-1">
           <div className="min-w-0 flex-1">
-            <SearchBox query={query} autoFocus={params.focus === "search"} />
+            <SearchBox query={query} />
           </div>
           <FilterBar query={query} tags={tags} />
         </div>

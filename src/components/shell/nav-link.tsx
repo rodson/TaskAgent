@@ -6,25 +6,21 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { emptyActionClass } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 
-/** 链接对应要聚焦的输入框（data-focus）；已在当前页时客户端导航不会重新挂载组件 */
-const FOCUS_TARGETS: Record<string, string> = {
-  "/#composer": "composer",
-  "/?focus=search": "search",
-};
-
-/** 之前访问过的路由会被隐藏后留在 DOM 中，只取可见的那个 */
-function visibleTarget(name: string) {
-  return Array.from(document.querySelectorAll<HTMLElement>(`[data-focus="${name}"]`)).find(
+/**
+ * 之前访问过的路由会被隐藏后留在 DOM 中，只取可见的 Composer 输入框；
+ * 已在当前页时客户端导航不会重新挂载组件，所以不能只依赖挂载时的 hash 聚焦。
+ */
+function visibleComposerInput() {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-focus="composer"]')).find(
     (el) => el.getClientRects().length > 0,
   );
 }
 
-/** 选择后关闭移动端抽屉（无 JS 时整页跳转，抽屉自然关闭），并聚焦目标输入框 */
+/** 选择后关闭移动端抽屉（无 JS 时整页跳转，抽屉自然关闭），并聚焦 Composer 输入框 */
 export function onSelect(href: string) {
   const sidebar = document.getElementById("sidebar");
   if (sidebar?.matches(":popover-open")) sidebar.hidePopover();
-  const target = FOCUS_TARGETS[href];
-  if (target) requestAnimationFrame(() => visibleTarget(target)?.focus());
+  if (href === "/#composer") requestAnimationFrame(() => visibleComposerInput()?.focus());
 }
 
 /** 图标默认弱化，当前项转为前景色；选中态用叠加底色 + 字重，不只靠颜色（FR-009） */
@@ -63,8 +59,8 @@ export function StaticNavLink({ href, children }: { href: string; children: Reac
 }
 
 /**
- * 跳到 Composer 并聚焦输入框。icon：移动端顶栏的图标按钮（桌面端侧栏已有同一入口，不重复）；
- * text：空状态里的“添加任务”按钮。
+ * 跳到 Composer 并聚焦输入框。icon：移动端顶栏的图标按钮（桌面端列表页底部常驻 Composer，
+ * 不重复显示）；text：空状态里的“添加任务”按钮。
  */
 export function NewTaskLink({ variant = "icon" }: { variant?: "icon" | "text" }) {
   if (variant === "text") {

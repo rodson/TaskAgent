@@ -26,7 +26,6 @@
 | `status`   | `todo\|in_progress\|overdue\|done`   | 是   | 按显示状态匹配；含 `done` 时已完成任务直接出现在结果中而非折叠分组 |
 | `sort`     | `due`（默认）\|`priority`\|`created` | 否   | `due`：有截止时间的按升序在前，无截止时间的按创建时间倒序在后      |
 | `undo`     | 任务 id                              | 否   | 无 JS 删除后的“撤销”横幅（research R8）                            |
-| `focus`    | `search`                             | 否   | 侧栏“搜索任务”链接使用，页面加载后聚焦搜索框；不参与筛选           |
 
 - 不同参数之间为“且”（FR-016）。非法参数值静默忽略（不报错，按未设置处理），由 `src/features/tasks/validation.ts` 中的 `listQuerySchema` 解析。
 - 未选 `status=done` 时，底部“已完成（N）”分组的内容与 N 同样受 `q`、`tag`、`project`、`priority` 过滤（FR-036）。

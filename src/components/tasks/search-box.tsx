@@ -11,16 +11,12 @@ import { SEARCH_MAX, type ListQuery } from "@/features/tasks/validation";
  * 关键词搜索（FR-037）：method="get" 的表单，无 JS 时回车提交；有 JS 时 300ms 防抖后
  * router.replace 更新 ?q=，输入法组字期间不触发。保留其他筛选参数。
  */
-export function SearchBox({ query, autoFocus }: { query: ListQuery; autoFocus?: boolean }) {
+export function SearchBox({ query }: { query: ListQuery }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const composing = useRef(false);
-
-  useEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
-  }, [autoFocus]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -58,7 +54,6 @@ export function SearchBox({ query, autoFocus }: { query: ListQuery; autoFocus?: 
       <input
         ref={inputRef}
         id={inputId}
-        data-focus="search"
         type="search"
         name="q"
         aria-label="搜索任务"
