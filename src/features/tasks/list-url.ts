@@ -1,4 +1,4 @@
-import type { DISPLAY_STATUSES, ListQuery, Priority } from "./validation";
+import type { DISPLAY_STATUSES, DueRange, ListQuery, Priority } from "./validation";
 
 // 纯函数：把列表查询条件转回 URL（筛选面板、排序菜单、清除链接共用），前后端共用
 
@@ -10,6 +10,7 @@ export function listSearchParams(query: Partial<ListQuery>): URLSearchParams {
   for (const p of query.priority ?? []) params.append("priority", p);
   for (const s of query.status ?? []) params.append("status", s);
   if (query.sort && query.sort !== "due") params.set("sort", query.sort);
+  if (query.due) params.set("due", query.due);
   return params;
 }
 
@@ -20,7 +21,7 @@ export function listHref(query: Partial<ListQuery>): string {
 
 /** 激活的筛选条件数（不含项目视图本身与排序），用于“筛选（n）” */
 export function activeFilterCount(query: ListQuery): number {
-  return query.tag.length + query.priority.length + query.status.length;
+  return query.tag.length + query.priority.length + query.status.length + (query.due ? 1 : 0);
 }
 
 export function hasFiltersOrSearch(query: ListQuery): boolean {
@@ -40,6 +41,16 @@ export const STATUS_FILTER_LABELS: Record<(typeof DISPLAY_STATUSES)[number], str
   done: "已完成",
 };
 
+export const DUE_FILTER_LABELS: Record<DueRange, string> = {
+  today: "今天",
+  week: "本周",
+};
+
+const DUE_ACTIVE_FILTER_LABELS: Record<DueRange, string> = {
+  today: "今天到期",
+  week: "本周到期",
+};
+
 export type ActiveFilterItem = { key: string; label: string; href: string };
 
 /**
@@ -54,6 +65,15 @@ export function activeFilterItems(
     listHref({ ...query, [key]: query[key].filter((v) => v !== value) });
 
   return [
+    ...(query.due
+      ? [
+          {
+            key: "due",
+            label: DUE_ACTIVE_FILTER_LABELS[query.due],
+            href: listHref({ ...query, due: undefined }),
+          },
+        ]
+      : []),
     ...query.tag.flatMap((id) => {
       const name = tagNames.get(id);
       return name ? [{ key: `tag-${id}`, label: name, href: without("tag", id) }] : [];

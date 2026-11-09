@@ -25,11 +25,13 @@ export const PRIORITIES = ["high", "medium", "low"] as const;
 export const WORKFLOW_STATUSES = ["todo", "in_progress"] as const;
 export const DISPLAY_STATUSES = ["todo", "in_progress", "overdue", "done"] as const;
 export const SORTS = ["due", "priority", "created"] as const;
+export const DUE_RANGES = ["today", "week"] as const;
 export const TASK_TAGS_MAX = 10;
 export const SEARCH_MAX = 100;
 
 export type Priority = (typeof PRIORITIES)[number];
 export type Sort = (typeof SORTS)[number];
+export type DueRange = (typeof DUE_RANGES)[number];
 
 const unique = <T>(values: T[]) => [...new Set(values)];
 
@@ -340,6 +342,13 @@ export const listQuerySchema = z.object({
     .transform((v): Sort => {
       const sort = first(v);
       return isOneOf(SORTS)(sort) ? sort : "due";
+    }),
+  due: z
+    .unknown()
+    .optional()
+    .transform((v): DueRange | undefined => {
+      const due = first(v);
+      return isOneOf(DUE_RANGES)(due) ? due : undefined;
     }),
 });
 

@@ -12,6 +12,18 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("quick filters work without JavaScript", async ({ page }) => {
+  await page.goto("/");
+  const filters = page.getByRole("group", { name: "按截止时间快捷筛选" });
+
+  await filters.getByRole("link", { name: "今天", exact: true }).click();
+  await expect(page).toHaveURL(/due=today/);
+  await expect(filters.getByRole("link", { name: "今天", exact: true })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+});
+
 test("creates, completes, deletes and undoes without JavaScript", async ({ page }, testInfo) => {
   const title = uniqueTitle(testInfo, "nojs");
   await page.goto("/");

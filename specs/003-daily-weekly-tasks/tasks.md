@@ -10,6 +10,8 @@ description: "按天与按周的任务计划与回顾的实现任务清单"
 
 **Tests**: 包含测试任务。宪章原则 III 要求「校验规则与纯业务逻辑必须有 Vitest 单元测试」「每个用户故事的主流程必须有 Playwright E2E 测试，覆盖桌面、Android、iOS 三个视口」；research R10 规定了测试范围。每个故事中的测试任务先写，并确认在实现前失败；`pnpm check`、`pnpm build`、`pnpm test:e2e` 是合入门禁。
 
+> **后续调整**：T034 / T039 曾把「今天」「本周」加入侧栏；当前侧栏已移除这两个入口，`/plan` 深链保留。首页新增的「全部 / 今天 / 本周」快捷筛选按 `dueAt` 截止时间过滤，见 `specs/001-task-management/contracts/routes.md`。以下已完成项保留作历史记录。
+
 **Organization**: 任务按用户故事分组，每个故事可独立实现和验收。
 
 ## Format: `[ID] [P?] [Story] Description`

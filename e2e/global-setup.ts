@@ -16,6 +16,7 @@ export default async function globalSetup(config: FullConfig) {
     "/manage",
     `/tasks/${crypto.randomUUID()}`,
     "/?q=warmup",
+    "/?due=today",
     "/plan?scope=day&mode=plan&date=2026-11-04",
     "/plan?scope=week&mode=plan&date=2026-11-02",
     "/plan?scope=week&mode=review&date=2026-11-02",

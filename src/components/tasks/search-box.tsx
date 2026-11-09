@@ -46,6 +46,7 @@ export function SearchBox({ query }: { query: ListQuery }) {
         <input key={s} type="hidden" name="status" value={s} />
       ))}
       {query.sort !== "due" && <input type="hidden" name="sort" value={query.sort} />}
+      {query.due && <input type="hidden" name="due" value={query.due} />}
       <Icon
         name="search"
         size="sm"

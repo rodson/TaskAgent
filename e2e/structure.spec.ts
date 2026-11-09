@@ -13,6 +13,8 @@ test("there is a single search box and no duplicate sidebar shortcuts", async ({
   const nav = await openSidebar(page);
   await expect(nav.getByRole("link", { name: "新建任务" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "搜索任务" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "今天", exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "本周", exact: true })).toHaveCount(0);
 });
 
 test("returning from a task keeps the list scroll position and filters", async ({

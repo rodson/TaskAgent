@@ -7,6 +7,7 @@ import { TopBar } from "@/components/shell/top-bar";
 import { RememberListUrl } from "@/components/tasks/back-link";
 import { ActiveFilters } from "@/components/tasks/active-filters";
 import { FilterBar } from "@/components/tasks/filter-bar";
+import { QuickFilters, QuickFiltersSkeleton } from "@/components/tasks/quick-filters";
 import { SearchBox } from "@/components/tasks/search-box";
 import { TaskList, TaskListSkeleton, type ListView } from "@/components/tasks/task-list";
 import { UndoBanner } from "@/components/tasks/undo-banner";
@@ -29,6 +30,7 @@ function listView(query: ListQuery): ListView {
   const onlyOverdue =
     query.status.length === 1 &&
     query.status[0] === "overdue" &&
+    query.due === undefined &&
     query.tag.length === 0 &&
     query.priority.length === 0;
   return onlyOverdue ? "overdue" : "all";
@@ -55,6 +57,7 @@ async function HomeContent({ searchParams }: Pick<PageProps<"/">, "searchParams"
       />
       <RememberListUrl />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-2 px-2 pt-1">
+        <QuickFilters query={query} />
         {/* 列表工具栏：唯一的搜索框 + 筛选 + 排序（002 research R6） */}
         <div className="flex items-center gap-2 px-1">
           <div className="min-w-0 flex-1">
@@ -74,7 +77,8 @@ function HomeSkeleton() {
   return (
     <>
       <TopBar title="全部任务" />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-2 pt-1">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-2 px-2 pt-1">
+        <QuickFiltersSkeleton />
         <div className="flex gap-2 px-1">
           <div className="h-11 flex-1 rounded-full bg-selected" />
           <div className="h-11 w-11 rounded-full bg-selected sm:w-20" />

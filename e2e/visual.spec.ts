@@ -17,6 +17,8 @@ async function pagesToVisit(page: Page, testInfo: TestInfo) {
   return [
     "/",
     "/?status=overdue",
+    "/?due=today",
+    "/?due=week",
     href!,
     "/trash",
     "/manage",

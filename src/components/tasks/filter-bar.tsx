@@ -132,6 +132,7 @@ export function FilterBar({
           {query.q && <input type="hidden" name="q" value={query.q} />}
           {query.project && <input type="hidden" name="project" value={query.project} />}
           {query.sort !== "due" && <input type="hidden" name="sort" value={query.sort} />}
+          {query.due && <input type="hidden" name="due" value={query.due} />}
           {tags.length > 0 && (
             <Group legend="标签">
               {tags.map((tag) => (

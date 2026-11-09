@@ -6,8 +6,6 @@ import { NavLink, StaticNavLink } from "./nav-link";
 import { SidebarGroups, SidebarGroupsSkeleton } from "./sidebar-groups";
 
 const NAV: { href: string; label: string; icon: IconName; countKey?: "overdue" }[] = [
-  { href: "/plan?scope=day&mode=plan", label: "今天", icon: "calendar" },
-  { href: "/plan?scope=week&mode=plan", label: "本周", icon: "calendar-range" },
   { href: "/", label: "全部任务", icon: "list-todo" },
   { href: "/?status=overdue", label: "已延期", icon: "clock-alert", countKey: "overdue" },
   { href: "/trash", label: "回收站", icon: "trash-2" },

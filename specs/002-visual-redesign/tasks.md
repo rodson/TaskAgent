@@ -10,6 +10,8 @@ description: "视觉与交互重设计的实现任务清单"
 
 **Tests**: 包含测试任务。宪章原则 III 要求纯逻辑有 Vitest 单测、每个用户故事主流程有三视口 Playwright E2E；research R14 规定了测试范围（`glyph-audit`、`tokens`、`list-url` 单测，以及按故事拆分的 4 个 E2E 文件）。每个故事中的测试任务先写，并确认在实现前失败。
 
+> **后续调整**：侧栏当前只保留「全部任务 / 已延期 / 回收站 / 管理」；「今天 / 本周」入口已移除，首页改为按截止时间的快捷筛选。最新布局以 `contracts/ui-shell.md` 为准，以下任务清单保留历史记录。
+
 **Organization**: 任务按用户故事分组，每个故事可独立实现和验收。
 
 ## Format: `[ID] [P?] [Story] Description`

@@ -134,6 +134,7 @@ describe("listQuerySchema", () => {
         priority: ["high", "high", "low"],
         status: "overdue",
         sort: "priority",
+        due: "week",
       }),
     ).toEqual({
       q: "报销",
@@ -142,6 +143,7 @@ describe("listQuerySchema", () => {
       priority: ["high", "low"],
       status: ["overdue"],
       sort: "priority",
+      due: "week",
     });
   });
 
@@ -154,6 +156,7 @@ describe("listQuerySchema", () => {
         priority: "urgent",
         status: ["done", "bogus"],
         sort: "random",
+        due: "month",
         focus: "search",
       }),
     ).toEqual({
@@ -163,6 +166,7 @@ describe("listQuerySchema", () => {
       priority: [],
       status: ["done"],
       sort: "due",
+      due: undefined,
     });
   });
 
@@ -174,7 +178,13 @@ describe("listQuerySchema", () => {
       priority: [],
       status: [],
       sort: "due",
+      due: undefined,
     });
+  });
+
+  it("uses the first due range value", () => {
+    expect(listQuerySchema.parse({ due: ["today", "week"] }).due).toBe("today");
+    expect(listQuerySchema.parse({ due: "week" }).due).toBe("week");
   });
 
   it("truncates keywords to 100 characters", () => {

@@ -41,7 +41,7 @@
 
 ## 链接与导航（FR-028）
 
-- 侧栏新增两项：`今天` → `/plan?scope=day&mode=plan`（不带 `date`，由服务端算今天）；`本周` → `/plan?scope=week&mode=plan`。
+- 侧栏入口已移除：`今天` / `本周` 不再出现在主导航；日/周计划仍可分别通过 `/plan?scope=day&mode=plan` 与 `/plan?scope=week&mode=plan` 深链访问（不带 `date`，由服务端算当前日/周）。首页的“今天/本周”快捷筛选使用独立的 `due` 参数，不链到本路由。
 - 四个视图之间切换（计划 ↔ 回顾、日 ↔ 周）**保持 `date` 不变**，只替换 `scope` / `mode`，满足 FR-028「从周三进入日回顾，看到的仍是周三」。
 - 上一天 / 下一天：`shiftPlanDate(date, "day", ±1)`；上一周 / 下一周：`shiftPlanDate(date, "week", ±7)` 并归一到周一；`回到今天 / 回到本周` 链接不带 `date`。
 - 跳转到任意日期：`<form method="get" action="/plan">` + `<input type="date" name="date">` + 隐藏的 `scope` / `mode` + 提交按钮「跳转」，无 JS 可用。
@@ -50,6 +50,7 @@
 ## 参数隔离（FR-024）
 
 - 从 `/?tag=…&q=…` 跳到 `/plan` 时，筛选条件不生效、也不显示在 URL 上；从 `/plan` 返回 `/` 时使用用户在其他页面保留的 URL（`RememberListUrl` 既有机制），不清空其筛选条件。
+- 首页新增的 `due=today|week` 只用于 `/` 按截止时间筛选；不会被 `planHref()` 继承，也不改变 `/plan` 的参数集合。
 - 日／周视图不渲染 `SearchBox` / `FilterBar` / `ActiveFilters`，不调用 `listHref()`；新视图的链接构造只用 `plan-url.ts`。
 
 ## Cookie 与 Route Handlers

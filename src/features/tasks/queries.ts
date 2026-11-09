@@ -21,12 +21,18 @@ import { connection } from "next/server";
 
 import { db } from "@/db";
 import { projects, recurrenceRules, subtasks, tags, taskTags, tasks } from "@/db/schema";
+import {
+  formatLocalDay,
+  localDayRange,
+  toWeekStart,
+  weekBounds,
+} from "@/features/planning/calendar";
 import { escapeLike } from "./search";
 import { deriveDisplayStatus, progress, type DisplayStatus, type Progress } from "./status";
 import { formatDue } from "./time";
 import { resolveTimeZone } from "./timezone";
 import { trashCutoff, TRASH_RETENTION_MS } from "./trash";
-import { EMPTY_LIST_QUERY, type ListQuery, type Sort } from "./validation";
+import { EMPTY_LIST_QUERY, type DueRange, type ListQuery, type Sort } from "./validation";
 
 // 数据访问层（DAL）：页面只通过这里读数据；返回值裁剪为界面所需字段（宪章 II，data-model「读模型」）
 
@@ -153,8 +159,26 @@ const ORDER_BY: Record<Sort, SQL[]> = {
   created: [desc(tasks.createdAt)],
 };
 
+type DueBounds = { start: number; end: number };
+
+/** 按用户时区把 due=today|week 解析成 due_at 的半开绝对时间区间 */
+async function dueRangeBounds(
+  due: DueRange | undefined,
+  now: Date,
+): Promise<DueBounds | undefined> {
+  if (!due) return undefined;
+  const timeZone = await resolveTimeZone();
+  const day = formatLocalDay(now.getTime(), timeZone);
+  if (due === "today") {
+    const { start, end } = localDayRange(day, timeZone);
+    return { start, end };
+  }
+  const { start, end } = weekBounds(toWeekStart(day), timeZone);
+  return { start, end };
+}
+
 /** 除状态外的筛选条件（SQL）；状态按显示状态在内存中匹配，与 deriveDisplayStatus 完全一致 */
-function filterConditions(query: ListQuery): SQL | undefined {
+function filterConditions(query: ListQuery, dueBounds?: DueBounds): SQL | undefined {
   const conditions: (SQL | undefined)[] = [isNull(tasks.deletedAt)];
 
   // 未指定项目时排除归档项目中的任务；指定项目时（含归档项目）只看该项目（FR-011）
@@ -195,6 +219,12 @@ function filterConditions(query: ListQuery): SQL | undefined {
     );
   }
 
+  if (dueBounds) {
+    conditions.push(
+      and(gte(tasks.dueAt, new Date(dueBounds.start)), lt(tasks.dueAt, new Date(dueBounds.end))),
+    );
+  }
+
   return and(...conditions);
 }
 
@@ -208,9 +238,10 @@ export async function listTasks(
 ): Promise<{ open: TaskListItem[]; completed: TaskListItem[] }> {
   await connection();
   const now = new Date();
+  const dueBounds = await dueRangeBounds(query.due, now);
 
   const rows = await selectList()
-    .where(filterConditions(query))
+    .where(filterConditions(query, dueBounds))
     .orderBy(...ORDER_BY[query.sort]);
   const items = await enrich(rows, now);
 

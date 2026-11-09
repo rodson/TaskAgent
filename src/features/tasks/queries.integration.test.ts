@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { projects, subtasks, tags, taskTags, tasks, type NewTask } from "@/db/schema";
 import { resetTestDb, testDb } from "@/test/db";
+import { cookieStore } from "@/test/next-mocks";
 import { getProjectSummary } from "@/features/projects/queries";
 import { listTasks } from "./queries";
 import { listQuerySchema, type ListQuery } from "./validation";
@@ -12,6 +13,13 @@ vi.mock("next/headers", async () => (await import("@/test/next-mocks")).nextHead
 
 const db = testDb.db;
 const HOUR = 60 * 60 * 1000;
+const SH = "Asia/Shanghai";
+// 2026-11-04 12:00 Asia/Shanghai（周三），本地日与周一至周日边界均为已知 UTC 时刻
+const NOW = new Date("2026-11-04T04:00:00.000Z");
+const DAY_START = new Date("2026-11-03T16:00:00.000Z");
+const DAY_END = new Date("2026-11-04T16:00:00.000Z");
+const WEEK_START = new Date("2026-11-01T16:00:00.000Z");
+const WEEK_END = new Date("2026-11-08T16:00:00.000Z");
 
 let work: string;
 let life: string;
@@ -170,6 +178,102 @@ describe("listTasks sorting", () => {
       "无截止-旧",
       "明天",
     ]);
+  });
+});
+
+describe("listTasks due range filters", () => {
+  beforeEach(() => {
+    cookieStore.tz = SH;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    cookieStore.tz = undefined;
+  });
+
+  it("filters today by the half-open local due date range", async () => {
+    await task({ title: "今天开始", dueAt: DAY_START });
+    await task({ title: "今天结束前", dueAt: new Date(DAY_END.getTime() - 1) });
+    await task({ title: "昨天", dueAt: new Date(DAY_START.getTime() - 1) });
+    await task({ title: "明天", dueAt: DAY_END });
+    await task({ title: "无截止" });
+
+    expect(titles((await listTasks(query({ due: "today" }))).open).sort()).toEqual(
+      ["今天开始", "今天结束前"].sort(),
+    );
+    expect(titles((await listTasks(query({ due: "today", status: "overdue" }))).open)).toEqual([
+      "今天开始",
+    ]);
+  });
+
+  it("filters the current week and keeps in-range overdue tasks", async () => {
+    await task({ title: "上周日", dueAt: new Date(WEEK_START.getTime() - 1) });
+    await task({ title: "本周一", dueAt: WEEK_START });
+    await task({ title: "本周内已逾期", dueAt: new Date(NOW.getTime() - HOUR) });
+    await task({ title: "本周日", dueAt: new Date(WEEK_END.getTime() - 1) });
+    await task({ title: "下周一", dueAt: WEEK_END });
+    await task({ title: "无截止" });
+
+    expect(titles((await listTasks(query({ due: "week" }))).open).sort()).toEqual(
+      ["本周一", "本周内已逾期", "本周日"].sort(),
+    );
+  });
+
+  it("combines the due range with other filters and applies it to completed tasks", async () => {
+    await task(
+      {
+        title: "季度命中",
+        dueAt: new Date(DAY_END.getTime() - 1),
+        priority: "high",
+        workflowStatus: "in_progress",
+      },
+      [work],
+    );
+    await task(
+      {
+        title: "季度优先级不符",
+        dueAt: new Date(DAY_END.getTime() - 1),
+        workflowStatus: "in_progress",
+      },
+      [work],
+    );
+    await task(
+      {
+        title: "季度日期不符",
+        dueAt: DAY_END,
+        priority: "high",
+        workflowStatus: "in_progress",
+      },
+      [work],
+    );
+    await task(
+      {
+        title: "季度完成今天",
+        dueAt: DAY_START,
+        completedAt: NOW,
+        priority: "high",
+        workflowStatus: "in_progress",
+      },
+      [work],
+    );
+    await task(
+      {
+        title: "季度完成昨天",
+        dueAt: new Date(DAY_START.getTime() - 1),
+        completedAt: NOW,
+        priority: "high",
+        workflowStatus: "in_progress",
+      },
+      [work],
+    );
+
+    const result = await listTasks(
+      query({ due: "today", q: "季度", tag: work, priority: "high", status: "in_progress" }),
+    );
+    expect(titles(result.open)).toEqual(["季度命中"]);
+    expect(titles(result.completed)).toEqual(["季度完成今天"]);
   });
 });
 

@@ -18,6 +18,8 @@ test("no page scrolls horizontally", async ({ page }, testInfo) => {
   const href = await page.getByRole("listitem").getByRole("link").first().getAttribute("href");
   for (const path of [
     "/",
+    "/?due=today",
+    "/?due=week",
     href!,
     "/trash",
     "/manage",
@@ -44,6 +46,9 @@ test("touch targets are at least 44×44px", async ({ page }, testInfo) => {
   // 列表工具栏（002 US3）：筛选、排序按钮
   await expectMinTouchTarget(page.getByRole("button", { name: /^筛选/ }));
   await expectMinTouchTarget(page.getByRole("button", { name: /^排序：/ }));
+  await expectMinTouchTarget(
+    page.getByRole("group", { name: "按截止时间快捷筛选" }).getByRole("link"),
+  );
 
   // 已生效的筛选条件（002 US2）
   await page.goto("/?priority=low");
